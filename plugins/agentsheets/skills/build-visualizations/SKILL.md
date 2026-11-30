@@ -33,7 +33,7 @@ Order the opening view top to bottom:
 Inspect target components and templates via `inspect_canvas_library` (`read`) first:
 
 - **Library components:** `Timeline`/`DecisionTimeline` (schedules), `EditableChart` (draggable points/bars), `BusinessDriver` (amounts), `EditableAllocation` (fixed-total splits), `InteractiveFunnel` (conversions), `Chart` (comparisons); combine with HTML/SVG when one geometry must unify controls and outcomes.
-- **Templates:** When enabled, list `kind: "template"` in `inspect_canvas_library`, read a match, and bind real datasets; otherwise build a standard chart/KPI.
+- **Templates:** List `kind: "template"` in `inspect_canvas_library`, read a match, and bind it to real datasets.
 - **Top-level helpers:** Define helper components outside `Block` and pass props (`create` rejects inner definitions except on `source_template`).
 - **HTML controls:** Native `<button>` (`data-variant="accent" | "ghost" | "destructive"`), `<input>`, `<select>`, `<fieldset>` radios (`data-variant="segmented"`), `<input type="checkbox" role="switch">`, `<input type="range">` + `<output>`, `<textarea>`, `<input type="file">` (local `File.text()`/`arrayBuffer()`).
 - **Navigation and downloads:** Emit `navigate` on click (never `<a href>`) with a tool URL, `runway:` ref, or page path. Emit `download` with a `runway-file-` ref on click (file owner only).
