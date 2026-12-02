@@ -72,7 +72,7 @@ function Block({ data }) {
 
 ## Validation, Visual Review, and Updates
 
-1. **Render validation:** Pass `validate: true` or call `validate_code_blocks`; inspect `readback` (`c1`–`cN` are readback-only), `plotted` min/max, and 360–1400 px warnings. Fix overlaps, overflows (Grid `minColumnWidth`, wrapping, horizontal scroll), and `"Design:"` warnings before visual review. For hidden tabs/views, pass `visual_review` with `click` set to the tab's `data-guide-anchor` ID and check `visualReview.clickFailure`.
+1. **Render validation:** Pass `validate: true` or call `validate_code_blocks`; inspect `readback` (`c1`–`cN` are readback-only), `plotted` min/max, and 360–1400 px warnings. Fix overlaps, overflows (Grid `minColumnWidth`, wrapping, horizontal scroll), and `"Design:"` warnings before visual review. Test tabs, inputs, selects, and sliders you build with `visual_review.steps` on their `data-guide-anchor` IDs. Read each step's `outcome` and `errors` plus the review's `plotted` values and image, which show state changes without saving.
 2. **Bounded design pass (`visual_review`):** For interactive apps, call `validate_code_blocks` with `view: "desktop-opening"` and a `brief` of intended hierarchy and constraints. Check hierarchy, alignment, direct editor placement, and baseline clarity:
    - Missing/errored assessment (`assessmentError` or absent `assessment`): stop and disclose in chat; never treat as passed.
    - `assessment.revision` null: stop (`assessment.refinement` triggers no extra edits).
