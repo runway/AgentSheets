@@ -120,7 +120,7 @@ if(startofmonth(`Expected close`) = Date.Month, Amount * Probability, 0)
 Nested source dimensions show only present combinations (missing -> `empty:None`).
 
 - **Dimension mappings:** Map source keys to reporting groups (`Account -> Bucket`, multi-source depts -> `Department`) with a `catch_all`. Read over an imported variable via `sum(Amount[Bucket = "COGS"])`, or over an authored variable via key hop (`sum(Amount$[Account.Bucket = this.Bucket, Date.Month = this.Date.Month])`; hops chain: `this.Project.SourceTeam.Team`). Drop outer dims deliberately when reading scoped variables (``sum(`R&D Expense`$[Account in any, Date.Month = this.Date.Month])``).
-- **Unsplit mapped classes:** When a table groups by a mapped dimension (e.g. `Class`) and a read/receipt flags formulas saved by another group on the same source key, those groups do not split automatically: fetch omitted groups via `next`, add/update a text block right below (`edit_pages` `add_text` with `after_block`) naming the source and unsplit groups in the same turn, ask once how each splits, and keep saved amounts until answered.
+- **Unsplit mapped classes:** Formulas saved by another group on the same source key stay unsplit in a table grouped by a mapped dimension. Omitted groups are available through `next`. `edit_pages` `add_text` with `after_block` adds a note below the table, and `update_text` edits the existing note with its page or text block reference. The note names the source and groups in the same turn. Ari asks once how each unsplit group splits, and the saved amounts hold until the person answers.
 
 ## Tables, Pages, and Scenarios
 

@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "agentsheets",
-  "version": "0.1.50+g7560a52",
+  "version": "0.1.51+gdb76476",
   "description": "Model in cfo.ai from your agent: dimensional modeling, formulas, tables, and charts, backed by the cfo.ai MCP server.",
   "author": "cfo.ai",
   "homepage": "https://cfo.ai",
