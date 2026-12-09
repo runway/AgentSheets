@@ -47,5 +47,5 @@ Keep the import plan and record on a `Main` summary page naming source `runway-f
 ## Updating from a Newer Workbook Version
 
 1. Diff each section against the prior attachment in the source map. Apply added/removed sections, changed tables/formulas, and changed CSVs while preserving edits in unchanged sections and explicit user rules even inside changed sections.
-2. Update changed source-map entries and new attachment ID while keeping unchanged entries and user rules. Append new checks only to `Workbook tie-out` (no extra check tables or prose on pages).
+2. Update changed source-map entries and new attachment ID while keeping unchanged entries and user rules. In the summary page's existing `Workbook tie-out` table, a rebuilt sheet's current checks replace that sheet's entire earlier set, including accumulated history, while unchanged sheets still in the source keep their existing rows. An update never adds check tables or check prose to pages.
 3. Report checked cells per sheet (workbook value, cfo.ai value, preserved choice vs. unexplained). Resume interrupted updates by re-comparing and skipping already-matching sections.
