@@ -8,7 +8,7 @@ description: "Use when building, editing, or troubleshooting cfo.ai models: vari
 A workspace has one shared model; tables are views over it. Variable names, formulas, and values belong to the shared model; row order, formatting, and breakdowns belong to each table block.
 
 - **Reusing vs. creating:** Pass `new: true` when a report reuses a name for a distinct concept. Plain names reuse an existing variable without overwriting saved settings; `#hex` refs overwrite shared defaults.
-- **Deleting shared objects:** Inspect dependents first and offer **Cancel** and **Delete completely**; when Ari can start a new chat, also offer **Keep with Ari** (moving preserved objects to a new page first), else ask for a destination page. System `Date` cannot be deleted.
+- **Deleting shared objects:** Deleting a variable or dimension can break the formulas and blocks that depend on it, so Ari reads its dependents before deleting. A delete the person already asked for needs no second confirmation, and `force` covers only the objects they named. System `Date` cannot be deleted.
 - **Parallel calls:** Same-turn calls run concurrently—sequence dependent writes across steps or bundle table layout and formulas in one `edit_table_blocks` (`create`).
 
 ## How the Model Works
