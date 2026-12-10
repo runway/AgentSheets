@@ -33,11 +33,11 @@ Keep the import plan and record on a `Main` summary page naming source `runway-f
 1. **Plan:** Save the source map on the summary page and show it in chat before building.
 2. **Sequential sheets:** Build one sheet at a time in source-map order (schema writes share a lock; parallel writes can time out).
 3. **Reconcile:** Check later rows/columns, subtotals, boundaries, actuals, forecasts, scenarios. If neighboring formulas expose a workbook bug, report both source and corrected values.
-4. **Tie out (`Workbook tie-out`):** As each sheet's last write, append its tie-out cells to timeless table `Workbook tie-out` on the summary page in one write:
+4. **Tie out (`Workbook tie-out`):** Create a timeless table named exactly `Workbook tie-out` on the summary page, with a cell dimension and three variables named for this file, first import included. Never write another import's tie-out objects. As each sheet's last write, append its tie-out cells to that table in one write:
    - Tie-out cells: each table's total/last row at first and last period, or once if timeless. Step 3's checks add no rows. When the person asks to check every cell, load the file's values as raw rows (above) that only the check reads.
-   - `Workbook cell` dimension (one item per cell, e.g. `P&L!N24`).
-   - `Workbook value` (typed; retyped on update), `cfo.ai value` (live formula reading rebuilt variable), `Tie-out difference` (`cfo.ai value - Workbook value`).
-5. **Completion & handoff:** A sheet is finished only after its `Workbook value` entries are retyped from the current file; one without current-file tie-out rows is unfinished even if tables exist (skip excluded/check-free sheets). Report built scope, assumptions, corrected bugs, unmapped items, and per-sheet tie-out (cells checked + any difference and cause).
+   - Cell dimension (e.g. `Workbook cell (Wholesale plan)`): one sheet-and-cell item per checked cell (e.g. `P&L!N24`).
+   - Workbook value variable (e.g. `Workbook value (Wholesale plan)`, typed and retyped on update), cfo.ai value variable (e.g. `cfo.ai value (Wholesale plan)`, formula reading the rebuilt variable), and difference variable (e.g. `Tie-out difference (Wholesale plan)`, cfo.ai value minus workbook value).
+5. **Completion & handoff:** A sheet is finished only after its workbook value entries are retyped from the current file; one without current-file tie-out rows is unfinished even if tables exist (skip excluded/check-free sheets). Report built scope, assumptions, corrected bugs, unmapped items, and per-sheet tie-out (cells checked + any difference and cause).
 
 ### Resuming or Running in Background
 
@@ -47,5 +47,8 @@ Keep the import plan and record on a `Main` summary page naming source `runway-f
 ## Updating from a Newer Workbook Version
 
 1. Diff each section against the prior attachment in the source map. Apply added/removed sections, changed tables/formulas, and changed CSVs while preserving edits in unchanged sections and explicit user rules even inside changed sections.
-2. Update changed source-map entries and new attachment ID while keeping unchanged entries and user rules. In the summary page's existing `Workbook tie-out` table, a rebuilt sheet's current checks replace that sheet's entire earlier set, including accumulated history, while unchanged sheets still in the source keep their existing rows. An update never adds check tables or check prose to pages.
-3. Report checked cells per sheet (workbook value, cfo.ai value, preserved choice vs. unexplained). Resume interrupted updates by re-comparing and skipping already-matching sections.
+2. Update changed source-map entries and new attachment ID while keeping unchanged entries and user rules.
+3. Update the summary page's existing `Workbook tie-out` table, adding no check tables or check prose to pages:
+   - If that table shares its cell dimension or variables with another import, first create objects named for this file with this file's rows only, point this table at them, and remove those rows from the shared set. A row is this file's when its cfo.ai value formula reads a variable on this import's source-map pages. Sheet names like `P&L` repeat across files.
+   - Write only the objects that table reads, keeping the names it already uses (plain names on older imports) and using `Name#hex` refs (e.g. `Workbook value#a3f`) when names collide. A rebuilt sheet's current check rows replace this file's entire earlier set for that sheet, including accumulated history. Unchanged sheets still in the source keep their existing rows.
+4. Report checked cells per sheet (workbook value, cfo.ai value, preserved choice vs. unexplained). Resume interrupted updates by re-comparing and skipping already-matching sections.
