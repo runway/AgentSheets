@@ -1,54 +1,83 @@
 ---
 name: build-visualizations
-description: "Use when building or reviewing Canvas visuals and interactive apps: chart types, direct manipulation, datasets, and visual review."
+description: Use when building or reviewing Canvas charts, simulations or interactive apps.
 ---
 
 # Build visualizations
 
-A Canvas block is an interactive React visual bound to live model datasets (`[[build-model]]` owns native tables). Scope to the question: a focused decision gets a focused simulator; a full model build ends with a system-wide simulator of the primary outcome over time and its top levers.
+Canvas blocks are interactive React visuals bound to live model datasets (`[[build-model]]` owns native tables). Build a focused simulator for a focused decision, or end a full model build with a system-wide simulator of the primary outcome over time and top levers.
 
-## Design Principles
+## Design principles
 
-- **Page copy:** Keep app-page prose to 1–2 lines; reports include only requested figures, narrative, sources, qualifications, or methods (report-skill layouts count as requested).
-- **Authoring notes:** Keep unrequested notes (coverage, tie-out status, estimate disclaimers, preview scope, change logs, footnotes, provenance) in chat or step reports; keep only saved/preview/estimated labels or unresolved-item flags on the page. If asked to remove unrequested notes, move them to chat, strip that kind across the page and future edits, and list removed kinds in delegated briefs. Requested report content follows the stated removal scope.
-- **User-defined metrics:** Use the user's definition; if data cannot support it, rename or defer and explain in chat.
-- **Direct manipulation:**
-  - Put primary controls and their financial consequence in the opening view, making business objects their own controls (drag events along time, segment boundaries for allocations, endpoints for growth).
-  - Selecting a mark opens inline numeric/keyboard entry with exact currency, unit, and precision. Avoid separate form panels or redundant KPI strips.
-  - At rest, show one path labeled saved + preview; once adjusted, keep the saved baseline beside preview and label key shifts (cash troughs, threshold crossings).
-- **Preview vs. saved:** Local JS computes live preview while history stays fixed; gestures change preview only (`Reset` restores baseline). Model writes happen only via modeling tools under user intent.
-- **Theme and color:** Use injected theme tokens, typography roles, tabular numerals, and `formatValue`/`formatCompactValue`. Encode quantity by position/length, identity by hue (1 hue per meaning), magnitude by lightness paired with position/shape/dash/label. Color deltas by business favorability (not sign), show zero as `"No change"`, use round ticks, and lock axis scales while dragging.
+- Keep app-page prose to 1-2 lines. Reports include only requested figures, narrative, sources, qualifications, or methods (report-skill layouts count as requested).
+- Keep unrequested notes (coverage, tie-out status, estimate disclaimers, preview scope, change logs, footnotes, provenance) in chat or step reports. Show only saved/preview/estimated labels or unresolved-item flags on the page.
+- When asked to remove unrequested notes, move them to chat, strip that kind across the page and future edits, and list removed kinds in delegated briefs. Apply the stated removal scope to requested report content.
+- Use the user's metric definition. If data cannot support it, rename or defer and explain in chat.
+- Put primary controls and their financial consequence in the opening view, using business objects as controls (drag events along time, segment boundaries for allocations, endpoints for growth).
+- Selecting a mark opens inline numeric/keyboard entry with exact currency, unit, and precision. Avoid separate form panels and redundant KPI strips.
+- Show one path labeled saved + preview at rest. Once adjusted, keep the saved baseline beside preview and label key shifts (cash troughs, threshold crossings).
+- Compute live preview in local JS with history fixed. Gestures change preview only (`Reset` restores baseline). Write model data only via modeling tools under user intent.
+- Use injected theme tokens, typography roles, tabular numerals, and `formatValue`/`formatCompactValue`.
+- Encode quantity by position/length, identity by hue (1 hue per meaning), and magnitude by lightness paired with position/shape/dash/label.
+- Color deltas by business favorability (not sign), show zero as `"No change"`, use round ticks, and lock axis scales while dragging.
 
-## Full-Business Simulator Layout
+## Full-business simulator layout
 
 Order the opening view top to bottom:
 
-1. **Live headline:** One sentence stating the business question and outcome in company terms (optional inline draggable inputs).
-2. **Primary outcome chart:** Main outcome over time with saved baseline, milestones, and labeled threshold crossings (such as min cash).
-3. **Interactive levers:** Beside or beneath on a shared axis covering top revenue, cost, and funding levers with a small sensitivity curve showing current value and threshold crossing.
-4. **Supporting detail:** Lower-priority context below the fold.
+1. One-sentence live headline stating the business question and outcome in company terms (optional inline draggable inputs).
+2. Primary outcome chart over time with saved baseline, milestones, and labeled threshold crossings (such as min cash).
+3. Top revenue, cost, and funding levers beside or beneath on a shared axis with a small sensitivity curve showing current value and threshold crossing.
+4. Lower-priority supporting detail below the fold.
 
-## Components, Controls, and Host Events
+## Components, controls, and host events
 
-Inspect target components and templates via `inspect_canvas_library` (`read`) first:
+Inspect target components and templates via `inspect_canvas_library` (`read`) first.
 
-- **Library components:** `Timeline`/`DecisionTimeline` (schedules), `EditableChart` (draggable points/bars), `BusinessDriver` (amounts), `EditableAllocation` (fixed-total splits), `InteractiveFunnel` (conversions), `Chart` (comparisons); combine with HTML/SVG when one geometry must unify controls and outcomes.
-- **Templates:** List `kind: "template"` in `inspect_canvas_library`, read a match, and bind it to real datasets.
-- **Top-level helpers:** Define helper components outside `Block` and pass props (`create` rejects inner definitions except on `source_template`).
-- **HTML controls:** Native `<button>` (`data-variant="accent" | "ghost" | "destructive"`), `<input>`, `<select>`, `<fieldset>` radios (`data-variant="segmented"`), `<input type="checkbox" role="switch">`, `<input type="range">` + `<output>`, `<textarea>`, `<input type="file">` (local `File.text()`/`arrayBuffer()`).
-- **Navigation and downloads:** Emit `navigate` on click (never `<a href>`) with a tool URL, `runway:` ref, or page path. Emit `download` with a `runway-file-` ref on click (file owner only).
-- **Guide and comment anchors:** Add stable `data-guide-anchor="<id>"` on controls/outcomes (`data-guide-reveals="id1 id2"` + `aria-expanded` on reveals). Add unique, stable `data-comment-id` on meaningful sections/cards/items keyed by record ID (never array index; preserve across edits; never reuse for unrelated content).
-- **Editable text:** In page Canvas blocks (not saved emails or forms), add block-unique `editable="<name>"` on `Text` for headings, titles, and short prose: `<Text variant="heading" editable="headline">Revenue overview</Text>`. Children must be literal source text; page editors click or tap to edit, saving their wording into the source. When someone asks to reword text themselves, mark it editable and tell them to click it.
-- **Ari chat buttons (`startAriChat`):** Add `data-ari-action` and call `emit({ type: 'startAriChat', message }, event)` synchronously in `onClick`. Write a concise business prompt with current inputs (appears verbatim as the user's message); for repeatable workflows, name the saved skill/guide without pasting procedures.
+<!-- Keep table columns compact in the prompt. -->
+<!-- prettier-ignore -->
+| Component | Use |
+| --- | --- |
+| `Timeline`, `DecisionTimeline` | Schedules |
+| `EditableChart` | Draggable points/bars |
+| `BusinessDriver` | Amounts |
+| `EditableAllocation` | Fixed-total splits |
+| `InteractiveFunnel` | Conversions |
+| `Chart` | Comparisons |
 
-## Dataset and Chart Binding
+- Combine with HTML/SVG when one geometry must unify controls and outcomes.
+- List `kind: "template"` in `inspect_canvas_library`, read a match, and bind to real datasets.
+- Define helpers outside `Block` and pass props (`create` rejects inner definitions except on `source_template`).
+- Use native `<button>` (`data-variant="accent" | "ghost" | "destructive"`), `<input>`, `<select>`, `<fieldset>` radios (`data-variant="segmented"`), `<input type="checkbox" role="switch">`, `<input type="range">` + `<output>`, `<textarea>`, `<input type="file">` (local `File.text()`/`arrayBuffer()`).
+- Emit `navigate` on click (never `<a href>`) with a tool URL, `runway:` ref, or page path.
+- Emit `download` on click with a `runway-file-` ref (file owner only).
+- Add stable `data-guide-anchor="<id>"` on controls/outcomes (`data-guide-reveals="id1 id2"` + `aria-expanded` on reveals).
+- Add unique, stable `data-comment-id` keyed by record ID on meaningful sections/cards/items (never array index, preserve across edits, never reuse for unrelated content).
+- In page Canvas blocks (not saved emails or forms), add block-unique `editable="<name>"` on `Text` with literal source text for headings, titles, and short prose: `<Text variant="heading" editable="headline">Revenue overview</Text>`. Page editors click or tap to save wording into source.
+- When someone asks to reword text themselves, mark it editable and tell them to click it.
+- For Ari chat buttons, add `data-ari-action` and call `emit({ type: 'startAriChat', message }, event)` synchronously in `onClick`. Write a concise business prompt with current inputs (appears verbatim as the user's message). For repeatable workflows, name the saved skill/guide without pasting procedures.
 
-Declare only datasets the block uses (every `data.<name>` evaluates before render):
+## Dataset and chart binding
 
-- **Time-series:** Variables/breakdowns in `layout.rows`, `Date` in `layout.columns`. `dataset.rows` holds periods (`xKey: "date"`); `dataset.series` holds `{ key, label, variable, segments }`. If `dataset_evidence` has `period_count: 0` with dates in `series_names`, swap rows and columns.
-- **Record lists:** Fields in `layout.rows` (`useAs: "VARIABLE"` for mapped dimensions), record-ID dimension at source grain in `layout.columns` with `NO_GRANULARITY` (verify coarser keys do not collapse rows). Each `dataset.rows` entry is one record (`date` = label, `row[entry.key]` = value).
-- **Audience, export, and double-counting:** The page's Excel download (Download as Excel) includes a values sheet for each saved Canvas dataset the page can show that reader. Each sheet's rows and columns follow the dataset's declared layout. If a block lets the reader pick periods, emit `shownWindows` on first render and when the pick changes (for example, from a `React.useEffect` on the picked period) so the sheet's period columns keep only those periods. Time entries listed before the variables on the columns order that sheet period by period. Restrict sensitive rows via dataset `include` (code filters hide display only). Never stack unsegmented parents (`segments: []`) with segmented children.
-- **Chart types:** Line/bar/area use `xKey: "date"`; pie/donut slice one row; waterfall takes signed deltas + `totals`. Share axes only across comparable units/scales. Check `dataset.error` before rendering:
+Declare only datasets the block uses (every `data.<name>` evaluates before render).
+
+- For time-series, put variables/breakdowns in `layout.rows` and `Date` in `layout.columns`. `dataset.rows` holds periods (`xKey: "date"`), and `dataset.series` holds `{ key, label, variable, segments }`. Swap rows and columns if `dataset_evidence` has `period_count: 0` with dates in `series_names`.
+- For record lists, put fields in `layout.rows` (`useAs: "VARIABLE"` for mapped dimensions) and the source-grain record-ID dimension in `layout.columns` with `NO_GRANULARITY` (verify coarser keys do not collapse rows). Each `dataset.rows` entry is one record (`date` = label, `row[entry.key]` = value).
+- Download as Excel includes a values sheet per saved Canvas dataset the page can show that reader, matching its declared row/column layout.
+- When a block lets readers pick periods, emit `shownWindows` on first render and pick changes (for example, in a `React.useEffect` on the picked period) so exported period columns keep only those periods. List time entries before variables on columns to order sheets period by period.
+- Restrict sensitive rows via dataset `include` (code filters hide display only).
+- Never stack unsegmented parents (`segments: []`) with segmented children.
+- Share axes only across comparable units/scales.
+
+<!-- Keep table columns compact in the prompt. -->
+<!-- prettier-ignore -->
+| Chart type | Binding |
+| --- | --- |
+| Line, bar, area | `xKey: "date"` |
+| Pie, donut | Slice one row |
+| Waterfall | Signed deltas + `totals` |
+
+Check `dataset.error` before rendering:
 
 ```jsx
 function Block({ data }) {
@@ -70,11 +99,18 @@ function Block({ data }) {
 }
 ```
 
-## Validation, Visual Review, and Updates
+## Validation, visual review, and updates
 
-1. **Render validation:** Pass `validate: true` or call `validate_code_blocks`; inspect `readback` (`c1`–`cN` are readback-only), `plotted` min/max, and 360–1400 px warnings. Fix overlaps, overflows (Grid `minColumnWidth`, wrapping, horizontal scroll), and `"Design:"` warnings before visual review. Test tabs, inputs, selects, and sliders you build with `visual_review.steps` on their `data-guide-anchor` IDs. Read each step's `outcome` and `errors` plus the review's `plotted` values and image, which show state changes without saving.
-2. **Bounded design pass (`visual_review`):** For interactive apps, call `validate_code_blocks` with `view: "desktop-opening"` and a `brief` of intended hierarchy and constraints. Check hierarchy, alignment, direct editor placement, and baseline clarity:
-   - Missing/errored assessment (`assessmentError` or absent `assessment`): stop and disclose in chat; never treat as passed.
-   - `assessment.revision` null: stop (`assessment.refinement` triggers no extra edits).
-   - `assessment.revision` non-null: apply **one** repair pass keeping all levers manipulable (after data-only edits, fix only defects caused by that change), then run **one** confirming `visual_review` with the same target, view, and brief. Stop after confirmation regardless of outcome and disclose any remaining blocking defect or unavailable check.
-3. **Updates:** Read via `inspect_canvas_blocks` first; use `source_patches` + `datasets` for targeted updates and full `source` only for redesigns.
+1. Pass `validate: true` or call `validate_code_blocks`. Inspect `readback` (`c1`-`cN` are readback-only), `plotted` min/max, and 360-1400 px warnings. Fix overlaps, overflows (Grid `minColumnWidth`, wrapping, horizontal scroll), and `"Design:"` warnings before visual review.
+2. Test built tabs, inputs, selects, and sliders with `visual_review.steps` on their `data-guide-anchor` IDs. Read each step's `outcome` and `errors` plus the review's `plotted` values and image (state changes do not save).
+3. For interactive apps, call `validate_code_blocks` with `view: "desktop-opening"` and a `brief` of intended hierarchy and constraints. Check hierarchy, alignment, direct editor placement, and baseline clarity:
+
+<!-- Keep table columns compact in the prompt. -->
+<!-- prettier-ignore -->
+| `visual_review` result | Action |
+| --- | --- |
+| `assessmentError` or absent `assessment` | Stop and disclose in chat. Never treat as passed. |
+| `assessment.revision` null | Stop (`assessment.refinement` triggers no extra edits). |
+| `assessment.revision` non-null | Apply one repair pass keeping all levers manipulable (after data-only edits, fix only defects caused by that change), then run one confirming `visual_review` with the same target, view, and brief. Stop after confirmation regardless of outcome and disclose any remaining blocking defect or unavailable check. |
+
+Read via `inspect_canvas_blocks` before updating. Use `source_patches` + `datasets` for targeted updates and full `source` only for redesigns.

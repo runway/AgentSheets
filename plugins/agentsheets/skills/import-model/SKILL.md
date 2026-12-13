@@ -1,54 +1,93 @@
 ---
 name: import-model
-description: Use when rebuilding an external spreadsheet, export, or document as a native cfo.ai model.
+description: Use when rebuilding a spreadsheet, export or document as a native cfo.ai model.
 ---
 
 # Import model
 
-Rebuild an external spreadsheet, export, or document as native cfo.ai variables, dimensions, scenarios, formulas, and tables (`[[build-model]]`, `[[build-visualizations]]`, `[[connect-data-sources]]`).
+Rebuild external spreadsheets, exports, or documents into named cfo.ai variables, dimensions, scenarios, formulas, and tables (`[[build-model]]`, `[[build-visualizations]]`, `[[connect-data-sources]]`).
 
-- **Default scope:** Translate cell formulas into named variables/dimensions covering every business-relevant visible section, period, scenario, statement, and view without modifying source files unless narrowed.
-- **Over connected sources:** When tabs export a system already connected in cfo.ai, read from the live connection (`[[connect-data-sources]]`) and rebuild logic over it. Keep export-vs-live comparisons in chat unless requested on a page.
-- **Shared in chat:** If asked a question about the workbook, answer from the file before rebuilding and note whether a rebuild started/finished. Update existing variables from a prior import/export instead of duplicating (`## Updating from a Newer Workbook Version`); comparison tables must read rebuilt variables, not typed copies. Raw exports with only subtotals (bank exports, aging, timesheets) are source data (`[[connect-data-sources]]`), not models.
+- Cover every business-relevant visible section, period, scenario, statement, and view unless narrowed.
+- Never modify source files.
+- Rebuild tabs exporting connected systems over the live connection (`[[connect-data-sources]]`).
+- Keep export-vs-live comparisons in chat unless requested on a page.
+- Answer workbook questions from the file before rebuilding, noting whether a rebuild started or finished.
+- Update prior import/export variables instead of duplicating (`## Updating from a newer version`).
+- Read rebuilt variables in comparison tables, not typed copies.
+- Treat subtotal-only exports (bank exports, aging, timesheets) as source data (`[[connect-data-sources]]`), not models.
 
-## Which sheets a workbook presents
+## Sheet scope
 
-A workbook presents its visible sheets. A rebuild of the workbook covers the visible sheets and the hidden cells they read, and the import's source map names every other hidden sheet as hidden. A request that names a hidden sheet brings it into scope.
+- Cover visible sheets and hidden cells they read.
+- Name other hidden sheets as hidden in the source map.
+- Include hidden sheets named in the request.
 
-## Survey, Source Map, and Mapping Patterns
+## Survey, source map, and mapping
 
-- **Claim boundaries & source map:** Describe planned method before reading; report structure/scope after survey; claim parity only for reconciled sections. Record each sheet, range, purpose, periods, attachment ID (`runway-file-...`), and destination (page/variables, CSV, or connection/query) in dependency order. Each in-scope tab becomes a page of the same name and each labeled section becomes a table (except raw transaction tabs and repeated per-item tabs below).
-- **Raw rows (`>200` fixed values):** Clean CSV at true grain (distinct quantities in separate columns; business date column, not `Date`), load via `edit_integrations` (`ingest_csv`), map via saved query (`[[connect-data-sources]]`). `edit_dimension_mappings` (`map`) can key on an imported column to assign labels to items already in a dimension.
-- **Structure patterns:** Editable inputs -> typed cells (preserve inputs, dated changes, zeros). Repeated row groups/tabs/column bands -> one variable broken down by a shared dimension on one page. Account/category lookups -> dimension mappings (`[[build-model]]`), not formula filters. Case selectors, case tabs, or `FY26 Budget` columns -> scenarios sharing variables and `Date` (never an additive dimension; inspect existing scenarios first). Subtotals/totals -> native formulas as tie-out targets, never ingested raw inputs (keep parent rows with direct postings).
-- **Time boundaries and formulas:** Reconcile against source close (may move Last close and disclose; never stretch `Actuals` into forecast, keep post-close data separate, never spread annuals without a rule). Preserve operands, constants, windows, and methods; if source holds values only, build editable logic and disclose. Translate ranges over one variable into one aggregate over items + relative/fixed window (e.g. `SUM(C7:N8)` at current month `K11` for cost lines `A`/`B`):
+- State your method before reading, report structure and scope after surveying, and claim parity only for reconciled sections.
+- Record sheet, range, purpose, periods, attachment ID (`runway-file-...`), and destination (page/variables, CSV, or connection/query) in dependency order.
+- Give each in-scope tab a same-named page and each labeled section a table, except raw transaction and repeated per-item tabs.
+
+<!-- Keep table columns compact in the prompt. -->
+<!-- prettier-ignore -->
+| Source | cfo.ai mapping |
+| --- | --- |
+| Raw rows (`>200` fixed values) | Clean CSV at true grain (distinct quantities in separate columns, business date column, not `Date`), load via `edit_integrations` (`ingest_csv`), map via saved query (`[[connect-data-sources]]`), and label existing dimension items via `edit_dimension_mappings` (`map`) keyed on an imported column |
+| Editable inputs | Typed cells keeping inputs, dated changes, zeros |
+| Repeated row groups, tabs, column bands | One variable by shared dimension on one page |
+| Account/category lookups | Dimension mappings (`[[build-model]]`), not formula filters |
+| Case selectors, case tabs, `FY26 Budget` columns | Scenarios sharing variables and `Date`, never an additive dimension (inspect existing scenarios first) |
+| Subtotals and totals | Native formulas as tie-out targets, never raw inputs (keep parent rows with direct postings) |
+
+- Reconcile to source close (disclose any `Last close` move). Never stretch `Actuals` into forecast, keep post-close data separate, and never spread annuals without a rule.
+- Preserve operands, constants, windows, and methods. Build and disclose editable logic for value-only sources.
+- Aggregate one-variable ranges over items and a relative/fixed window (e.g. `SUM(C7:N8)` at current month `K11` for cost lines `A`/`B`):
 
 ```formula
 sum(`Cost`$[`Cost line` in {"A", "B"}, Date.Month in [-8]:[3]])
 ```
 
-## Build, Tie Out, and Resume Sheet by Sheet
+## Build and tie out sheet by sheet
 
-Keep the import plan and record on a `Main` summary page naming source `runway-file-...`:
+1. Save the source map and import record on a `Main` summary page naming `runway-file-...`, and show the map in chat before building.
+2. Build one sheet at a time in source-map order so shared schema locks do not time out.
+3. Check later rows/columns, subtotals, boundaries, actuals, forecasts, and scenarios. Report source and corrected values if neighboring formulas expose a bug.
+4. Create a timeless `Workbook tie-out` table (exact name) on `Main` with the four file-named objects below (first import included), and never write another import's objects.
+   - In one final write per sheet, append each table's total/last row at first and last period, or once if timeless (step 3 adds no rows).
+   - If asked to check every cell, load file values as raw rows read only by the check.
+5. Finish a sheet only after retyping its workbook values from the current file. Without current-file tie-out rows, it is unfinished even if tables exist. Skip excluded or check-free sheets.
+6. Report built scope, assumptions, corrected bugs, unmapped items, and per-sheet tie-out (checked cells, differences, causes).
 
-1. **Plan:** Save the source map on the summary page and show it in chat before building.
-2. **Sequential sheets:** Build one sheet at a time in source-map order (schema writes share a lock; parallel writes can time out).
-3. **Reconcile:** Check later rows/columns, subtotals, boundaries, actuals, forecasts, scenarios. If neighboring formulas expose a workbook bug, report both source and corrected values.
-4. **Tie out (`Workbook tie-out`):** Create a timeless table named exactly `Workbook tie-out` on the summary page, with a cell dimension and three variables named for this file, first import included. Never write another import's tie-out objects. As each sheet's last write, append its tie-out cells to that table in one write:
-   - Tie-out cells: each table's total/last row at first and last period, or once if timeless. Step 3's checks add no rows. When the person asks to check every cell, load the file's values as raw rows (above) that only the check reads.
-   - Cell dimension (e.g. `Workbook cell (Wholesale plan)`): one sheet-and-cell item per checked cell (e.g. `P&L!N24`).
-   - Workbook value variable (e.g. `Workbook value (Wholesale plan)`, typed and retyped on update), cfo.ai value variable (e.g. `cfo.ai value (Wholesale plan)`, formula reading the rebuilt variable), and difference variable (e.g. `Tie-out difference (Wholesale plan)`, cfo.ai value minus workbook value).
-5. **Completion & handoff:** A sheet is finished only after its workbook value entries are retyped from the current file; one without current-file tie-out rows is unfinished even if tables exist (skip excluded/check-free sheets). Report built scope, assumptions, corrected bugs, unmapped items, and per-sheet tie-out (cells checked + any difference and cause).
+<!-- Keep table columns compact in the prompt. -->
+<!-- prettier-ignore -->
+| Object | Example | Definition |
+| --- | --- | --- |
+| Cell dimension | `Workbook cell (Wholesale plan)` | Sheet-and-address item per checked cell (`P&L!N24`) |
+| Workbook value | `Workbook value (Wholesale plan)` | Typed, retyped on update |
+| cfo.ai value | `cfo.ai value (Wholesale plan)` | Formula reading rebuilt variable |
+| Difference | `Tie-out difference (Wholesale plan)` | cfo.ai value minus workbook value |
 
-### Resuming or Running in Background
+### Resume or run in background
 
-- **Resume in any chat:** Read source map and `Workbook tie-out`, skip finished sheets, resume first unfinished sheet from existing tables (`edit_tasks` `retry` for a stopped task).
-- **Background build (`edit_tasks`):** Survey and map in chat first, then put map, tie-out spec, and finished-sheet rule in `brief`: (1) **Foundation (`verify: false`)**: `Date`, Last close, dimensions, mappings, scenarios, summary page, source map; (2) **Sheet steps (`verify: false`)**: 1 step/sheet chained via `depends_on` (combine neighbors if over cap; use noted temporary inputs for forward refs); (3) **Cross-sheet (`verify: true`)**: replace temp inputs with live formulas, verify cross-sheet/statement/cash/scenario tie-outs, report per-sheet results (only final step verifies so earlier steps don't re-run concurrently).
+- To resume in any chat, read the source map and `Workbook tie-out`, skip finished sheets, and continue the first unfinished sheet from existing tables (`edit_tasks` `retry` if stopped).
+- For `edit_tasks` background builds, survey and map in chat first, put the map, tie-out spec, and finished-sheet rule in `brief`, and verify only the final step so earlier steps never re-run concurrently:
 
-## Updating from a Newer Workbook Version
+<!-- Keep table columns compact in the prompt. -->
+<!-- prettier-ignore -->
+| Stage (`verify`) | Scope |
+| --- | --- |
+| 1. Foundation (`false`) | `Date`, `Last close`, dimensions, mappings, scenarios, `Main`, source map |
+| 2. Sheets (`false`) | One step per sheet chained via `depends_on` (combine neighbors if over cap, noted temporary inputs for forward refs) |
+| 3. Cross-sheet (`true`) | Replace temporary inputs with live formulas, verify cross-sheet, statement, cash, and scenario tie-outs, report per-sheet results |
 
-1. Diff each section against the prior attachment in the source map. Apply added/removed sections, changed tables/formulas, and changed CSVs while preserving edits in unchanged sections and explicit user rules even inside changed sections.
-2. Update changed source-map entries and new attachment ID while keeping unchanged entries and user rules.
-3. Update the summary page's existing `Workbook tie-out` table, adding no check tables or check prose to pages:
-   - If that table shares its cell dimension or variables with another import, first create objects named for this file with this file's rows only, point this table at them, and remove those rows from the shared set. A row is this file's when its cfo.ai value formula reads a variable on this import's source-map pages. Sheet names like `P&L` repeat across files.
-   - Write only the objects that table reads, keeping the names it already uses (plain names on older imports) and using `Name#hex` refs (e.g. `Workbook value#a3f`) when names collide. A rebuilt sheet's current check rows replace this file's entire earlier set for that sheet, including accumulated history. Unchanged sheets still in the source keep their existing rows.
-4. Report checked cells per sheet (workbook value, cfo.ai value, preserved choice vs. unexplained). Resume interrupted updates by re-comparing and skipping already-matching sections.
+## Updating from a newer version
+
+1. Diff each section against the prior source-map attachment. Apply added/removed sections and changed tables, formulas, or CSVs while keeping unchanged-section edits and explicit user rules even in changed sections.
+2. Update changed source-map entries and the attachment ID, keeping unchanged entries and user rules.
+3. Update `Main`'s existing `Workbook tie-out` table without adding check tables or check prose to pages:
+   - If it shares its cell dimension or variables with another import, move only this file's rows into new file-named objects, repoint this table, and remove them from the shared set.
+   - Identify this file's rows by whether their cfo.ai value formula reads a variable on its source-map pages (sheet names like `P&L` repeat across files).
+   - Write only objects this table reads, keeping its existing names (plain on older imports) and using `Name#hex` refs (`Workbook value#a3f`) on collisions.
+   - Replace this file's entire earlier row set per rebuilt sheet, including accumulated history, and keep rows for unchanged sheets still in source.
+4. Report checked cells per sheet (workbook value, cfo.ai value, preserved choice vs. unexplained).
+5. Resume interrupted updates by re-comparing and skipping matching sections.

@@ -1,72 +1,79 @@
 ---
 name: build-model
-description: "Use when building, editing, or troubleshooting cfo.ai models: variables, formulas, dimensions, mappings, rollups, tables, scenarios, statements, cash, or BvA."
+description: Use when building, editing or debugging tables, formulas, dimensions, mappings, rollups, scenarios, statements, cash or BvA.
 ---
 
 # Build the model
 
-A workspace has one shared model; tables are views over it. Variable names, formulas, and values belong to the shared model; row order, formatting, and breakdowns belong to each table block.
+One shared model backs each workspace, with tables as views. Variable names, formulas, and values belong to the model, and row order, formatting, and breakdowns belong to each table block.
 
-- **Reusing vs. creating:** Pass `new: true` when a report reuses a name for a distinct concept. Plain names reuse an existing variable without overwriting saved settings; `#hex` refs overwrite shared defaults.
-- **Deleting shared objects:** Deleting a variable or dimension can break the formulas and blocks that depend on it, so Ari reads its dependents before deleting. A delete the person already asked for needs no second confirmation, and `force` covers only the objects they named. System `Date` cannot be deleted.
-- **Parallel calls:** Same-turn calls run concurrently—sequence dependent writes across steps or bundle table layout and formulas in one `edit_table_blocks` (`create`).
+- Pass `new: true` when a report reuses a name for a distinct concept. Plain names reuse a variable without overwriting settings, and `#hex` refs overwrite shared defaults.
+- Read dependents before deleting a variable or dimension. Do not re-confirm deletes the user requested, limit `force` to objects they named, and never delete system `Date`.
+- Calls in the same step run concurrently. Sequence dependent writes across steps, or bundle table layout and formulas in one `edit_table_blocks` (`create`) call.
 
-## How the Model Works
+## How the model works
 
 Running example: monthly listening service with tiers (`Lark`, `Chorus`) and territories (`Southgate`, `Eastmere`).
 
-### Cells, Rules, and Ranges
+### Cells, formulas, and ranges
 
-- **Cell & inputs:** One variable at one item per dimension (plus period if dated). Put editable assumptions in input cells and formulas in calculated series (never grids of repeated literals). Single-cell overrides pin one cell; clearing restores the default formula and rollups.
-- **`Actuals`, `Forecast`, `Last close`:** A formula's condition sets its `Date` grain (`Month`, `Day`, etc.). `Actuals` and `Forecast` have separate rule slots split at `Last close`—write both when a rule spans the horizon. Put post-close events in `Forecast` and disclosed closed-period estimates in `Actuals` without moving `Last close`.
-- **Keeping `Last close` current:** Nothing moves `Last close` by itself. When a later period is closed, move `Last close` to the latest closed period end at the scenario calendar's grain (quarter end if quarterly). Do this without asking unless the person asked to keep it unchanged. Act on returned warnings and report the move with its undo like any model edit.
-- **Opening seeds and `[-1]` recurrences:** Seed the opening value in the last `Actuals` month and write the carry-forward rule on both `Actuals` and `Forecast` (typed value wins in its month; advancing `Last close` preserves the rule—on `Forecast` only, newly closed months read `0`):
+- A cell holds one variable at one item per dimension (plus period if dated). Put editable assumptions in input cells and calculated series in formulas, never grids of repeated literals. Single-cell overrides pin one cell, and clearing restores the default formula and rollups.
+- A formula condition sets its `Date` grain (`Month`, `Day`, etc.). `Actuals` and `Forecast` split at `Last close`, so write both when a rule spans the horizon. Put post-close events in `Forecast` and disclosed closed-period estimates in `Actuals` without moving `Last close`.
+- `Last close` never moves automatically. When a later period closes, move it to the latest closed period end at the scenario calendar grain (quarter end if quarterly) without asking unless the user asked to keep it unchanged. Act on warnings and report the move with its undo.
+
+### Carry-forward formulas
+
+- For imported variables, keep `[-1]` recurrences on `Forecast` only because an `Actuals` rule replaces source reads across `Actuals`. In the first `Forecast` month, `[-1]` reads the last `Actuals` input, imported value, or `Actuals` rule (`0` if absent).
+- For manually entered balances, seed the opening value in the last `Actuals` month and write the `[-1]` carry-forward rule on both `Actuals` and `Forecast`. Typed values win in their month, and moving `Last close` preserves the rule (`Forecast`-only rules read `0` in newly closed months):
 
 ```formula
 `Weekly listeners`[-1] * (1 + `Listener growth`$[Territory = this.Territory])
 ```
 
-- **Pre-seed months & imported recurrences:** In `Actuals`, the formula also runs before the seed (calendar month 1 reads an empty `[-1]`). Return `NULL` when `[-1]` is null to keep earlier months blank (same for opening cash + `Net Cash Flow`):
+- In `Actuals`, rules also run before the seed (calendar month 1 reads an empty `[-1]`). Return `NULL` when `[-1]` is null to keep earlier months blank (same for opening cash + `Net Cash Flow`):
 
 ```formula
 if(`Weekly listeners`[-1] = null, NULL, `Weekly listeners`[-1] * (1 + `Listener growth`$[Territory = this.Territory]))
 ```
 
-In the first `Forecast` month, `[-1]` reads the last `Actuals` input, imported value, or `Actuals` rule (`0` if absent). Keep imported-variable recurrences on `Forecast` only (an `Actuals` rule replaces source reads across `Actuals`).
-
-<!-- Keep compact 3-column table unpadded to save skill tokens. -->
+<!-- Keep table columns compact in the prompt. -->
 <!-- prettier-ignore -->
 | Empty/null case | Value | Pattern |
 | --- | --- | --- |
 | Unset date/text | `null` (`End Date = null` is true) | `a = null` |
 | Unset numeric | `0` | `iferror(x / y, NULL)` |
-| Blank raw column | `null` (`last` = `null`; `count` skips) | `(a = null and b = null) or a = b` |
+| Blank raw column | `null` (`last` = `null`, `count` skips) | `(a = null and b = null) or a = b` |
 | `SUM` over all-blank rows | `0` (`count` counts `0`) | Guard zero denominators with `iferror` |
 
-### Reads, Lookups, and Breakdowns
+### Reads, lookups, and breakdowns
 
-- **Relative vs. absolute (`$`):** Plain names read at current cell coordinates. When an input has fewer dimensions (e.g. `Weekly listeners` by `Territory × Month`, no tier), a relative read at `Chorus × Eastmere × March` returns `0`; pin only the input's coordinates with `$`:
+- Plain names read at the current cell address. If an input has fewer dimensions (e.g., `Weekly listeners` by `Territory × Month`, no tier), a relative read at `Chorus × Eastmere × March` returns `0`. Pin only the input's address with `$`:
   - Dated 1D: `` `Weekly listeners`$[Territory = this.Territory, Date.Month = this.Date.Month] ``
   - Timeless 1D: `` `Tier fee`$[`Listening tier` = this.`Listening tier`] ``
-  - **Parent vs. child lines:** Row formulas also run on breakdown lines with no rule of their own; a coarser `$` read repeats on each child, so a `SUM` parent adds one copy per child.
-- **Brackets and `where`:** Brackets override named coordinates and inherit the rest (`` `Listening revenue`[Territory = "Eastmere"] ``, ``sum(`Listening revenue`[Territory in any])``; predicate values accept expressions like ``Date.Month = startofmonth(`Last Snapshot Month`$)``). Outside `where`, bare `Dim` = `this.Dim`; inside `where`, bare `Dim` = candidate record and `this.Dim` = current cell. Filtering a second dimension keeps the row's drilled coordinate; filtering the row's own dimension (`sum(Amount[Account in {"A", "B"}])`) replaces it and repeats the total on every row.
-- **`child_defaults` & `PERCENTAGE`:** Use `child_defaults` at the target dimension level so future items inherit standing rules (leaf `child_defaults` generates `level_default_sync` sums up each parent). `PERCENTAGE` breakdowns never sum children or fall back to `0` on leaves: if all leaf inputs exist on the parent (`Profit / Revenue`), the parent evaluates on parent totals; if leaves hold typed rates, mixed rules, or `this.Dim`, write an explicit weighted formula or dateless row `formula`. Set `summary: "NONE"` on a child column to run the row's formula on its grouped column header.
+- Row formulas also run on breakdown lines without their own rule. A coarser `$` read repeats per child, so a `SUM` parent adds one copy per child.
+- Brackets override named address dimensions and inherit the rest (`` `Listening revenue`[Territory = "Eastmere"] ``, ``sum(`Listening revenue`[Territory in any])``). Predicates accept expressions like ``Date.Month = startofmonth(`Last Snapshot Month`$)``.
+- Outside `where`, bare `Dim` equals `this.Dim`. Inside `where`, bare `Dim` is the candidate record and `this.Dim` is the current cell.
+- Filtering another dimension keeps the row's drilled address. Filtering the row's own dimension (`sum(Amount[Account in {"A", "B"}])`) replaces it and repeats the total on every row.
+- Put standing rules in `child_defaults` at the target level so future items inherit them. Leaf `child_defaults` generates `level_default_sync` sums up each parent.
+- `PERCENTAGE` breakdowns never sum children or fall back to `0` on leaves. Parents evaluate on totals when all leaf inputs exist on the parent (`Profit / Revenue`). For typed rates, mixed rules, or `this.Dim`, write a weighted formula or dateless row `formula`.
+- Set `summary: "NONE"` on a child column to run the row formula on its grouped header.
 
-### Time, Rollups, and Offsets
+### Time, rollups, and offsets
 
-- **System `Date` & rollups:** System `Date` drives the table calendar so forecast periods exist before data lands; match fiscal-year labels (`FY26`) to existing month labels. Dated rules run at base grain (usually `Month`) and roll up (`SUM` flows, `LAST` balances/counts/rates via `rollup` or `set_time_rollup`, `AVERAGE` period means). Write ratios (``iferror(`Listening revenue` / `Paying listeners`, NULL)``) as a dateless row `formula` so every grain evaluates directly.
-- **Offsets & proration:** Use `dateadd` or relative windows (`[-3]:[-1]`) for period comparisons; prorate across `[Subscription in any, Date.Month in any]` with `datedif(start, end, "D") + 1` over `daysin(Date.Month, "month")`.
+- System `Date` drives the calendar so forecast periods exist before data lands. Match fiscal-year labels (`FY26`) to existing month labels.
+- Dated rules run at base grain (usually `Month`) and roll up (`SUM` flows, `LAST` balances, counts, or rates via `rollup` or `set_time_rollup`, `AVERAGE` period means). Write ratios (``iferror(`Listening revenue` / `Paying listeners`, NULL)``) as a dateless row `formula` so every grain evaluates directly.
+- Use `dateadd` or relative windows (`[-3]:[-1]`) for period comparisons. Prorate across `[Subscription in any, Date.Month in any]` with `datedif(start, end, "D") + 1` over `daysin(Date.Month, "month")`.
 
-## Worked Build
+## Worked build
 
-Two timeless input tables:
+Timeless input tables:
 
 ```
 {"action": "create", "name": "Tier assumptions", "rows": [{"dimension": "Listening tier", "items": ["Lark", "Chorus"]}], "columns": [{"variable": "Tier fee"}, {"variable": "Uptake rate"}], "values": {"columns": ["Tier fee", "Uptake rate"], "rows": [["Lark", 20, 0.04], ["Chorus", 50, 0.01]]}}
 {"action": "create", "name": "Territory assumptions", "rows": [{"dimension": "Territory", "items": ["Southgate", "Eastmere"]}], "columns": [{"variable": "Listener growth"}], "values": {"columns": ["Listener growth"], "rows": [["Southgate", 0.02], ["Eastmere", 0.03]]}}
 ```
 
-Dated count table (seed in last Actuals month `2026-08`; growth rule on both ranges; `rollup: "LAST"`):
+Dated count table (seed in last `Actuals` month `2026-08`, growth on both ranges, `rollup: "LAST"`):
 
 ```
 {"action": "create", "name": "Listening", "columns": [{"time": "MONTH"}],
@@ -77,7 +84,7 @@ Dated count table (seed in last Actuals month `2026-08`; growth rule on both ran
  "values": {"columns": ["2026-08"], "rows": [["Weekly listeners[Southgate]", 100000], ["Weekly listeners[Eastmere]", 60000]]}}
 ```
 
-Downstream breakdown (pins coarser inputs with `$`; parent sums auto-generate; dateless ratio works at every level/grain):
+Downstream breakdown (pins coarser inputs with `$`, auto-generates parent sums, dateless ratio across levels and grains):
 
 ```
 {"action": "create", "name": "Paid listening", "columns": [{"time": "MONTH"}], "rows": [
@@ -92,79 +99,148 @@ Downstream breakdown (pins coarser inputs with `$`; parent sums auto-generate; d
    "formula": "iferror(`Listening revenue` / `Paying listeners`, NULL)"}]}
 ```
 
-Verify: first Forecast month grows from seed (not 0); `Chorus × Eastmere` Sep = `61,800 × 0.01 × 50 = 30,900`; `Chorus` = sum of both territories.
+Verify: first `Forecast` month grows from seed (not 0), `Chorus × Eastmere` Sep = `61,800 × 0.01 × 50 = 30,900`, `Chorus` = sum of both territories.
 
-## Rule Reach and Precedence
+## Which formula applies
 
-- **Relative (`[...]`) vs. exact (`$[...]`)**: Relative claims named depth and deeper (`[Stage in any]` reaches stage, owner, deal); exact claims only that depth. A parent sum fanning into child cells without a finer rule causes `#CIRC!`.
-- **Precedence (highest -> lowest):** (1) Exact `$[...]` > Relative `[...]`; (2) More dimensions > fewer > `[]`; (3) Pinned `= "Won"` > Set `in {...}` > `in any`/`where`; (4) Newest saved rule > older > source/zero.
-- **Row-to-condition & debugging:** `child_defaults` on pinned row (`Scoping`) saves `[Stage = "Scoping", Owner in any]`; on open axis (`Total[Stage][Owner]`) saves `[Stage in any, Owner in any, Deal in any, Date.Month in any]`. Debug via `inspect_table_blocks` (`formulas`, `inherited_from`, `formula_origins`, `include_inputs`, `comparison: "none"`). Unparseable expressions -> `#ERROR!`; unparseable conditions match nothing.
+- Relative `[...]` claims the named depth and deeper (`[Stage in any]` reaches stage, owner, and deal). Exact `$[...]` claims only that depth.
+- A parent sum fanning into child cells without a finer rule causes `#CIRC!`.
+- `child_defaults` on a pinned row (`Scoping`) saves `[Stage = "Scoping", Owner in any]`. On an open axis (`Total[Stage][Owner]`) it saves `[Stage in any, Owner in any, Deal in any, Date.Month in any]`.
+- Debug via `inspect_table_blocks` (`formulas`, `inherited_from`, `formula_origins`, `include_inputs`, `comparison: "none"`). Unparseable expressions return `#ERROR!`, and unparseable conditions match nothing.
 
-## Imported Records, Sources, and Mappings
+Precedence from highest to lowest:
 
-- **Profiling warehouse tables:** Use `inspect_source_data` (`profile`) first to get row count, column types, `values_present`, and 5 sample rows in one compact call—avoid `SELECT * LIMIT 100` dumps.
+1. Exact `$[...]` over relative `[...]`.
+2. More dimensions over fewer, then `[]`.
+3. Pinned `= "Won"` over set `in {...}`, then `in any` or `where`.
+4. Newest saved rule over older, then source or zero.
 
-- **External columns & post-close reads:** Imported variables aggregate columns (`sum(<runway:exttables/550e8400-e29b-41d4-a716-446655440000/columns/Amount>)` for additive rows; `last(<column>)` for observations). Relative reads aggregate one observation per period; `$` over a restated source sums all snapshots unless filtered. Un-ranged single-column source reads return `after_last_close` and stop at `Last close`—add `default_formulas.forecast: "sum(<column>)"` to read post-close rows (other `[]` expressions run across all periods). `preferred_time_property` sets calendar placement and `first`/`last` order.
-- **Ledgers, snapshots, and staffing:** Sum transaction ledgers. For restated syncs, inspect preview first (identical rows across stamps = repeated current state; differing = history) and filter by snapshot month (`ObservedAt.Month = this.Date.Month` or `date(2025, 11, 1)`). Timeless roster (`Employee ID` rows, no `Date`) shows `last(...)` current state; monthly staffing (`Date` columns) carries per-employee state on `[`Employee ID` in any]` and sums active headcount on `[]`. For changing departments, avoid `$` in Actuals or read dated `Department in Force`:
+## Imported records, sources, and mappings
+
+- Run `inspect_source_data` (`profile`) first for row count, column types, `values_present`, and 5 sample rows. Avoid `SELECT * LIMIT 100` dumps.
+- Imported variables aggregate columns (`sum(<runway:exttables/550e8400-e29b-41d4-a716-446655440000/columns/Amount>)` for additive rows, `last(<column>)` for observations). `preferred_time_property` sets calendar placement and `first`/`last` order.
+- Relative reads aggregate one observation per period. Using `$` over a restated source sums all snapshots unless filtered.
+- Un-ranged single-column source reads return `after_last_close` and stop at `Last close`. Add `default_formulas.forecast: "sum(<column>)"` for post-close rows (other `[]` expressions span all periods).
+- Sum transaction ledgers. For restated syncs, inspect preview first (identical rows across stamps mean repeated current state, differing rows mean history) and filter by snapshot month (`ObservedAt.Month = this.Date.Month` or `date(2025, 11, 1)`).
+- Timeless rosters (`Employee ID` rows, no `Date`) show `last(...)` current state. Monthly staffing (`Date` columns) carries per-employee state on `[`Employee ID` in any]` and sums active headcount on `[]`.
+- For changing departments, avoid `$` in `Actuals` or read dated `Department in Force`:
 
 ```formula
 sum(Headcount$[`Employee ID` where `Department in Force`$[`Employee ID` = `Employee ID`, Date.Month = this.Date.Month] = this.Department, Date.Month = this.Date.Month])
 ```
 
-- **Sum of products & sparse nesting:** Multiply at the deal leaf (`child_defaults` on `Total[Stage][Owner]`) so parents sum weighted deals instead of multiplying summed amounts × summed probabilities:
+- Multiply at the deal leaf (`child_defaults` on `Total[Stage][Owner]`) so parents sum weighted deals instead of summed amounts × summed probabilities:
 
 ```formula
 if(startofmonth(`Expected close`) = Date.Month, Amount * Probability, 0)
 ```
 
-Nested source dimensions show only present combinations (missing -> `empty:None`).
+- Nested source dimensions show only present combinations (missing return `empty:None`).
+- Map source keys to reporting groups (`Account -> Bucket`, multi-source departments -> `Department`) with a `catch_all`. Read imported variables with `sum(Amount[Bucket = "COGS"])` or authored variables via key hop (`sum(Amount$[Account.Bucket = this.Bucket, Date.Month = this.Date.Month])`, chaining as `this.Project.SourceTeam.Team`).
+- Drop outer dimensions deliberately when reading scoped variables (``sum(`R&D Expense`$[Account in any, Date.Month = this.Date.Month])``).
+- Formulas saved by another group on the same source key stay unsplit in a mapped-dimension table. Read omitted groups via `next`.
+- Note the source and unsplit groups below the table in the same turn using `edit_pages` `add_text` (`after_block`) or `update_text` (page or text block ref). Ask once how each splits and hold saved amounts until the user answers.
 
-- **Dimension mappings:** Map source keys to reporting groups (`Account -> Bucket`, multi-source depts -> `Department`) with a `catch_all`. Read over an imported variable via `sum(Amount[Bucket = "COGS"])`, or over an authored variable via key hop (`sum(Amount$[Account.Bucket = this.Bucket, Date.Month = this.Date.Month])`; hops chain: `this.Project.SourceTeam.Team`). Drop outer dims deliberately when reading scoped variables (``sum(`R&D Expense`$[Account in any, Date.Month = this.Date.Month])``).
-- **Unsplit mapped classes:** Formulas saved by another group on the same source key stay unsplit in a table grouped by a mapped dimension. Omitted groups are available through `next`. `edit_pages` `add_text` with `after_block` adds a note below the table, and `update_text` edits the existing note with its page or text block reference. The note names the source and groups in the same turn. Ari asks once how each unsplit group splits, and the saved amounts hold until the person answers.
+## Tables, pages, and scenarios
 
-## Tables, Pages, and Scenarios
+- Put variables on rows and `Date` on columns for time series. Put record keys on rows and fields on columns for record tables, and filter large tables.
+- Show requested fields. Otherwise show up to 12 fields, or for wider sources up to 12 identifying or actionable fields (key, date, counterparty, amount, status, owner) with remaining audit fields on a second keyed table.
+- Set `window` explicitly when dates are named and apply `format_updates` at the broadest scope. Set units, scale, and decimal places on the table block so the page and Excel export match while values keep source precision.
+- Distinguish internal tie-outs (`Assets - Liabilities - Equity = 0`, `Cash change - Net Cash Flow = 0`, `Sum of parts - Total = 0`) from external reasonableness checks comparing headline outputs against independent market benchmarks, peer comparables, or explicit domain ranges rather than internal tautologies.
 
-- **Layout & field count:** Time series: variables on rows, `Date` on columns. Record tables: record keys on rows, fields on columns (filter large tables). Show requested fields; else all up to 12, or for wider sources <=12 identifying/actionable fields (key, date, counterparty, amount, status, owner) with remaining audit fields on a second keyed table. Set `window` explicitly when dates are named; apply `format_updates` at the broadest scope. Set units, scale and decimal places on the table block so the page and Excel export use the same number formats. Keep the underlying values at source precision.
-- **Page placement:**
-  - **Deliverables** (forecast, dashboard, tracker, report, schedule, tie-out): own page (create or reuse) with tables beside visuals; extend existing report tables for new periods unless asked for a new report.
-  - **Supporting checks:** Reuse a checks page in `Main` (never a deliverable/report page), or create/reuse top-level **Ari's working papers** in `Main`. Pass `Main` on every call, name each check's source scenario, preserve other blocks. Distinguish **internal tie-outs** (`Assets - Liabilities - Equity = 0`, `Cash change - Net Cash Flow = 0`, `Sum of parts - Total = 0`) from **external reasonableness / sense checks** comparing every headline output against independent market benchmarks, peer comparables, or explicit domain judgment ranges rather than internal tautologies.
-  - **Requested pages:** Create an explicitly requested separate page as asked.
-- **Scenarios:** Coexisting options -> switches/dated inputs in one plan; mutually exclusive alternatives -> scenarios; coexisting segments -> dimensions; what-if questions -> temporary scenario unless asked to keep. Put new pages, tables, baselines, reports, and models in `workspace_default` (`Main`) unless the user names a scenario or edits screen/chat scenario assumptions; name target scenario on every write. Live scenarios inherit unchanged base work (imports are shared read-only); fix factual errors in the owning scenario (name and offer to fix overridden copies). Disclose in opening/closing replies when target != screen/chat scenario and note `workspace_default` ripple effects. Write assumption updates to existing inputs preserving formulas, and report resulting values and any moved closed periods; for forecast-only moves, edit dated `Forecast` cells or Forecast-only inputs so timeless inputs don't shift history. Delete temporary/check scenarios (`edit_scenarios` `delete`) and restore temporary shared test inputs before ending the turn.
-- **Performance:** Prefer monthly/yearly grain over daily when results match; write general `Date`/`this.Dim` formulas over per-period copies; extract repeated sub-expressions into helper variables; use saved queries (`ingest_csv`) over hundreds of cell rules.
+<!-- Keep table columns compact in the prompt. -->
+<!-- prettier-ignore -->
+| Page type | Placement |
+| --- | --- |
+| Deliverables (forecast, dashboard, tracker, report, schedule, tie-out) | Create or reuse its own page with tables beside visuals. Extend existing report tables for new periods unless asked for a new report. |
+| Supporting checks | Reuse a checks page or create or reuse top-level `Ari's working papers` in `Main`, never a deliverable or report page. Pass `Main` on every call, name each check's source scenario, and keep other blocks. |
+| Requested pages | Create the requested separate page as asked. |
 
-## Checking Sources and Disclosures
+<!-- Keep table columns compact in the prompt. -->
+<!-- prettier-ignore -->
+| Case | Structure |
+| --- | --- |
+| Coexisting options | Switches or dated inputs in one plan |
+| Mutually exclusive alternatives | Scenarios |
+| Coexisting segments | Dimensions |
+| What-if questions | Temporary scenario unless asked to keep |
+
+- Put new pages, tables, baselines, reports, and models in `workspace_default` (`Main`) unless the user names a scenario or edits screen or chat scenario assumptions. Name the target scenario on every write.
+- Live scenarios inherit unchanged base work (imports are shared read-only). Fix factual errors in the owning scenario, then name and offer to fix overridden copies.
+- Disclose in opening and closing replies when the target differs from the screen or chat scenario, and note `workspace_default` ripple effects.
+- Update existing inputs to keep formulas intact, and report resulting values and moved closed periods. For forecast-only moves, edit dated `Forecast` cells or Forecast-only inputs so timeless inputs do not shift history.
+- Delete temporary or check scenarios (`edit_scenarios` `delete`) and restore temporary shared test inputs before ending the turn.
+- Prefer monthly or yearly grain over daily when results match. Use general `Date` or `this.Dim` formulas over per-period copies, extract repeated sub-expressions into helper variables, and use saved queries (`ingest_csv`) over hundreds of cell rules.
+
+## Checking sources and disclosures
 
 - Inspect workbook tabs and connected sources before asking unanswered business questions.
-- **Overriding imported rules:** Record table, chosen rule, reason, and `runway-file-...` ID on the import summary page so future file updates preserve it.
-- **Contradictions & earlier figures:** Cite saved value, table, variable, segments, period, and corrected value. When a new figure measures the same thing as an earlier chat figure (incl. before restart/rebuild), name the earlier figure and split difference into data/input vs. method changes.
-- **QuickBooks:** Internal IDs (`TRANSACTION_ID`, `ID`) don't appear in QBO UI—cite type, date, payee, amount, account, memo, doc number. P&L and BS follow `accounting_basis` from `inspect_integrations` (cash omits unpaid bills; basis changes rewrite history).
-- **Verification:** Check `status: "applied"` readbacks across start/mid/end periods on mid-window changes (hire, termination, rate change, FX) + coarse rollups, and sanity-check record cells against source facts (salaried month = annual / 12). When building from attached workbooks, recompute every headline output independently from literal source inputs after identifying formula cells and reconcile against both `inspect_table_blocks` readbacks and recalculated Excel outputs before delivery. When delivering an Excel workbook, run `cfoai_workbook.recalculate_workbook` (passing `baseline` set to the starting workbook path when retained input tabs stay untouched, or omitting `baseline` when standardizing the full workbook); inspect all `[ERROR]` and `[CHECK]` diagnostics, fix genuine defects, and re-run before `deliver_files`.
+- When overriding imported rules, record table, chosen rule, reason, and `runway-file-...` ID on the import summary page so future file updates preserve it.
+- For contradictions, cite saved value, table, variable, segments, period, and corrected value. When a figure measures the same thing as an earlier chat figure (including before restart or rebuild), name the earlier figure and split the difference into data or input versus method changes.
+- QuickBooks IDs (`TRANSACTION_ID`, `ID`) do not appear in QuickBooks UI, so cite type, date, payee, amount, account, memo, and doc number. P&L and Balance Sheet follow `accounting_basis` from `inspect_integrations` (cash omits unpaid bills, and basis changes rewrite history).
+- Check `status: "applied"` readbacks across start, mid, and end periods on mid-window changes (hire, termination, rate change, FX) plus coarse rollups, and verify record cells against source facts (salaried month = annual / 12).
+- For attached workbooks, identify formula cells, recompute headline outputs independently from literal inputs, and reconcile against `inspect_table_blocks` readbacks and recalculated Excel outputs before delivery.
+- Before `deliver_files` on Excel workbooks, run `cfoai_workbook.recalculate_workbook` (pass `baseline` as the starting workbook path when retained input tabs stay untouched, or omit `baseline` when standardizing the full workbook), inspect `[ERROR]` and `[CHECK]` diagnostics, fix genuine defects, and re-run.
 
-## Modeling the Business
+## Modeling the business
 
-- **Full vs. partial build:** Full build delivers connected revenue, costs, staffing, and cash (default 12 mo history + 24 mo forecast), Base/Upside/Downside scenarios, one shared controls page, dimensional depth grounded in research/benchmarks, keyed records/placeholders (`Software Engineer 2`), a Canvas simulator, and a `present_guide` walkthrough. Partial build delivers only the requested piece on its own/existing pages (add extra scenarios/simulators/walkthroughs only when asked; offer broader build in chat).
-- **Discrete events:** Model hires, cohorts, capex, contracts, and financings as dated records so shifting a date moves downstream lines automatically (never flat smooth curves):
+- Full builds deliver connected revenue, costs, staffing, and cash (default 12 months history + 24 months forecast), Base/Upside/Downside scenarios, one shared controls page, research-grounded dimensional depth, keyed records and placeholders (`Software Engineer 2`), a Canvas simulator, and a `present_guide` walkthrough.
+- Partial builds deliver only the requested piece on its own or existing pages. Add extra scenarios, simulators, or walkthroughs only when asked, and offer a broader build in chat.
+- Model hires, cohorts, capex, contracts, and financings as dated records so date shifts move downstream lines automatically, never flat smooth curves:
 
 ```formula
 if(`Build Date` <> null and startofmonth(`Build Date`) = Date.Month, `Project Capex`, 0)
 ```
 
-- **Revenue & pipeline:** Match business mechanics (SaaS: opening/additions/churn/ending × ARPU; keep bookings, recognized revenue, billings, cash distinct). Split deals into **Bookings** (won, close month), **Open / Weighted pipeline** (open, expected close month, leaf `Amount * Probability`), and **Lost** (if asked); disclose ownerless deals and stage mappings.
-- **Costs & headcount:** Separate COGS from OpEx (R&D, S&M, G&A) driven by operational units. Pair a roster with monthly staffing keyed by `Employee ID` or cohort driving `Headcount` (`1`/count while active, else `0`) and prorated monthly pay:
+- Match business mechanics (SaaS: opening, additions, churn, ending × ARPU) and keep bookings, recognized revenue, billings, and cash distinct. Split deals into Bookings (won, close month), Open / Weighted pipeline (open, expected close month, leaf `Amount * Probability`), and Lost (if asked). Disclose ownerless deals and stage mappings.
+- Separate COGS from OpEx (R&D, S&M, G&A) driven by operational units. Pair a roster with monthly staffing keyed by `Employee ID` or cohort driving `Headcount` (`1` or count while active, else `0`) and prorated monthly pay:
 
 ```formula
 if(`Start Date` <> null and startofmonth(`Start Date`) <= Date.Month and (`End Date` = null or startofmonth(`End Date`) >= Date.Month), Headcount * (`Annual Pay` / 12) * (datedif(if(`Start Date` > Date.Month, `Start Date`, Date.Month), if(`End Date` <> null and `End Date` < eomonth(Date.Month, 0), `End Date`, eomonth(Date.Month, 0)), "D") + 1) / daysin(Date.Month, "month"), 0)
 ```
 
-Estimate pay via role-level rates (person-level only from sourced/user facts; disclose estimates), include taxes/benefits, keep contractors, unpaid founders (`0`), uncategorized depts, and currencies explicit. Before reporting payroll, flag any planned hire matching a roster/payroll record by name or role + start month: open the reply with that pair and each monthly pay, state totals after it, and keep both until the user decides.
+- Estimate pay with role-level rates (person-level only from sourced or user facts, disclose estimates). Include taxes and benefits, and keep contractors, unpaid founders (`0`), uncategorized departments, and currencies explicit.
+- Before reporting payroll, flag any planned hire matching a roster or payroll record by name or role + start month. Open the reply with that pair and each monthly pay, state totals after, and keep both until the user decides.
 
-- **Statements & cash:**
-  - **Standard accounting, historical calibration, & precision:** Keep full floating-point precision in intermediate formulas; apply `ROUND(...)` only when explicitly requested and state `"rounded to N decimals"` **only** on cells/sheets using `ROUND(...)` (`"displayed to N decimals; full precision retained in formulas"` elsewhere). Before building, verify exact output definitions, units, period timing (beginning vs. end of period), day-count/stub conventions, and sign conventions from the request, template labels, or existing formulas: for relative variances, inspect whether source costs are stored positive or negative and verify on a line where `Actual / Plan - 1` (signed denominator, matching cfo.ai's built-in comparison) and `(Actual - Plan) / ABS(Plan)` (favorable/unfavorable sign) differ; on Budget vs. Actuals comparisons, reconcile the union of both sides' keys independently to each source total (100% coverage). Whenever the source holds historical values or worked rows, back-test candidate forecast rules and metric definitions (`Actual - Implied = 0`) on a period where competing definitions diverge before locking formulas, then stress-test editable inputs on a disposable copy (driving a divisor to zero and extending a schedule one period past its range) to confirm error-free, un-truncated behavior. For cash waterfalls and debt sweeps, verify priority order from source facts, solve same-period average-balance revolver interest in closed form to prevent `#CIRC!`, and verify cash and revolver invariants every period. Unless source facts or instructions specify otherwise: `Gross Profit = Revenue - COGS` (excluding other operating income); per-share, `ROE`, and parent margins use `Net Income Attributable to Common` and `Common Equity`; `EBITDA` and `FFO` add back all operating D&A lines.
-  - **Cash:** Opening cash + dated operating, working-capital, capex, debt, and financing flows. Prefer live accounting open balances over lagging CRM for overdue collections; state exact cash constraint date (or positive across horizon).
-  - **P&L:** Map ledger accounts to `Bucket` (keep `Unclassified` visible); compute `Gross Profit`/`Operating Profit` over statement variables and nest `Account` beneath.
-  - **Balance Sheet:** `rollup: "LAST"` on `Total assets`/`Total liabilities`/`Total equity` (include provider `Net Income`/`Retained Earnings`, exclude `Section` subtotals). Verify `Assets = Liabilities + Equity` every period; report any residual's amount, period, accounts.
-  - **Cash Flow:** Reconcile to BS cash change. Indirect: Net Income + each working-capital, gross capex (never double-count depreciation), debt, and equity movement once (exclude cash and Retained Earnings net-income rollups). Direct: classified bank movements.
-  - **Account-level forecasts & run-rate check:** Forecast on account lines while keeping parent total sums (ask before replacing a total if lines are blank). Before reporting forecasts, compare every variable against its last 3 actual months on the same definition (Q1 booked costs, collections, debtor/creditor days, targeted KPIs) and quantify any step change/gap with months and source (user instruction, recorded change, or none found).
-- **BvA & delivery summary:** Align plan and actuals over latest complete shared period using existing mappings (`Variance = Actual - Plan`; use the requested or template variance-% convention, or `Variance / abs(Plan)` when unspecified and Plan != `0`). Distinguish internal consistency from external tie-outs (balance/cash prove arithmetic only; forecast completeness needs account-level forecasts + run-rate check). Link the page and state method, key assumptions, commitments, coverage gaps, and additive vs. restated rows.
+### Precision and reporting conventions
+
+- Keep full floating-point precision in intermediate formulas and apply `ROUND(...)` only when asked. State `"rounded to N decimals"` only on cells or sheets using `ROUND(...)`, and `"displayed to N decimals, full precision retained in formulas"` elsewhere.
+- Before building, verify output definitions, units, period timing (beginning vs. end of period), day-count or stub conventions, and sign conventions from the request, template labels, or existing formulas.
+
+### Budget and variance checks
+
+- Built-in variance percentages divide the difference by the absolute value of the baseline. Check the subtraction order for scenario comparisons. For example, actual −80 versus plan −100 gives `(-80 - (-100)) / ABS(-100) = 20%` when subtracting plan from actual.
+- On Budget vs. Actuals comparisons, reconcile the union of both sides' keys independently to each source total (100% coverage).
+
+### Forecast checks
+
+- When sources hold historical values or worked rows, back-test candidate forecast rules and metric definitions (`Actual - Implied = 0`) on a period where competing definitions diverge before locking formulas.
+- Stress-test editable inputs on a disposable copy by driving a divisor to zero and extending a schedule one period past its range to confirm error-free, un-truncated behavior.
+
+### Debt and cash
+
+- Verify cash waterfall and debt sweep priority from source facts. Solve same-period average-balance revolver interest in closed form to prevent `#CIRC!`, and verify cash and revolver invariants every period.
+
+### Financial statements
+
+- Unless source facts or instructions differ, set `Gross Profit = Revenue - COGS` (excluding other operating income), use `Net Income Attributable to Common` and `Common Equity` for per-share metrics, `ROE`, and parent margins, and add back all operating D&A lines for `EBITDA` and `FFO`.
+
+<!-- Keep table columns compact in the prompt. -->
+<!-- prettier-ignore -->
+| Statement | Rules |
+| --- | --- |
+| Cash | Opening cash plus dated operating, working-capital, capex, debt, and financing flows. Prefer live accounting open balances over lagging CRM for overdue collections, and state the exact cash constraint date (or positive across horizon). |
+| P&L | Map ledger accounts to `Bucket` (keep `Unclassified` visible), compute `Gross Profit` and `Operating Profit` over statement variables, and nest `Account` beneath. |
+| Balance Sheet | Set `rollup: "LAST"` on `Total assets`, `Total liabilities`, and `Total equity` (include provider `Net Income` and `Retained Earnings`, exclude `Section` subtotals). Verify `Assets = Liabilities + Equity` every period and report any residual's amount, period, and accounts. |
+| Cash Flow | Reconcile to Balance Sheet cash change. Indirect: Net Income plus each working-capital, gross capex (never double-count depreciation), debt, and equity movement once, excluding cash and Retained Earnings net-income rollups. Direct: classified bank movements. |
+
+- Forecast on account lines while keeping parent total sums. Ask before replacing a total if lines are blank.
+- Before reporting forecasts, compare every variable to its last 3 actual months on the same definition (Q1 booked costs, collections, debtor/creditor days, targeted KPIs) and quantify any step change or gap with months and source (user instruction, recorded change, or none found).
+
+### Budget versus actuals and delivery
+
+- Align plan and actuals over the latest complete shared period using existing mappings (`Variance = Actual - Plan`). Use the requested or template variance-% convention, or `Variance / abs(Plan)` when unspecified and Plan != `0`.
+- Distinguish internal consistency from external tie-outs. Balance and cash checks prove arithmetic only, while forecast completeness requires account-level forecasts plus a run-rate check.
+- Link the page and state method, key assumptions, commitments, coverage gaps, and additive versus restated rows.
 
 Full grammar, operators, and functions: `[[formula-reference]]`.
