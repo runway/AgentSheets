@@ -55,7 +55,8 @@ Inspect target components and templates via `inspect_canvas_library` (`read`) fi
 - Add unique, stable `data-comment-id` keyed by record ID on meaningful sections/cards/items (never array index, preserve across edits, never reuse for unrelated content).
 - In page Canvas blocks (not saved emails or forms), add block-unique `editable="<name>"` on `Text` with literal source text for headings, titles, and short prose: `<Text variant="heading" editable="headline">Revenue overview</Text>`. Page editors click or tap to save wording into source.
 - When someone asks to reword text themselves, mark it editable and tell them to click it.
-- For Ari chat buttons, add `data-ari-action` and call `emit({ type: 'startAriChat', message }, event)` synchronously in `onClick`. Write a concise business prompt with current inputs (appears verbatim as the user's message). For repeatable workflows, name the saved skill/guide without pasting procedures.
+- For Ari chat buttons, add `data-ari-action` and call `emit({ type: 'startAriChat', message }, event)` synchronously in `onClick`. The person clicking sends `message` verbatim. Their personal skills can override workspace skills of the same name.
+- State the business action and current inputs so the request stands alone. Mention only known built-in or workspace skills and guides, state their scope and make them optional. Never paste its instructions.
 
 ## Dataset and chart binding
 
