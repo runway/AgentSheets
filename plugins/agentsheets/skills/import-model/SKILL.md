@@ -36,6 +36,7 @@ Rebuild external spreadsheets, exports, or documents into named cfo.ai variables
 | Editable inputs | Typed cells keeping inputs, dated changes, zeros |
 | Repeated row groups, tabs, column bands | One variable by shared dimension on one page |
 | Account/category lookups | Dimension mappings (`[[build-model]]`), not formula filters |
+| Repeated exact lookups by position, excluding account/category mappings | Number positions in source order on a shared dimension. For each range, key and search direction, reuse a variable with the first (`min`) or last (`max`) matching position to read the full return row or column. Check duplicates, missing keys, multi-cell results and overrides against the workbook. |
 | Case selectors, case tabs, `FY26 Budget` columns | Scenarios sharing variables and `Date`, never an additive dimension (inspect existing scenarios first) |
 | Subtotals and totals | Native formulas as tie-out targets, never raw inputs (keep parent rows with direct postings) |
 
