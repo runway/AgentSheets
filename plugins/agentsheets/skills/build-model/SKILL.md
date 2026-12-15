@@ -19,7 +19,9 @@ Running example: monthly listening service with tiers (`Lark`, `Chorus`) and ter
 
 - A cell holds one variable at one item per dimension (plus period if dated). Put editable assumptions in input cells and calculated series in formulas, never grids of repeated literals. Single-cell overrides pin one cell, and clearing restores the default formula and rollups.
 - A formula condition sets its `Date` grain (`Month`, `Day`, etc.). `Actuals` and `Forecast` split at `Last close`, so write both when a rule spans the horizon. Put post-close events in `Forecast` and disclosed closed-period estimates in `Actuals` without moving `Last close`.
-- `Last close` never moves automatically. When a later period closes, move it to the latest closed period end at the scenario calendar grain (quarter end if quarterly) without asking unless the user asked to keep it unchanged. Act on warnings and report the move with its undo.
+- `Last close` never moves automatically. When a later period closes, move it to the latest closed period end at the scenario calendar grain (quarter end if quarterly) without asking unless the user asked to keep it unchanged. Report the move and its undo.
+- Before moving `Last close`, check input coverage in the periods switching ranges and read dependent outputs there and in the forecast. Compare the same outputs after the move and any repairs.
+- Trace warnings and new errors. Before reporting recovery, check the inputs behind totals for missing actuals. Distinguish confirmed zeros from gaps without guessing amounts.
 
 ### Carry-forward formulas
 
@@ -62,7 +64,7 @@ if(`Weekly listeners`[-1] = null, NULL, `Weekly listeners`[-1] * (1 + `Listener 
 
 - System `Date` drives the calendar so forecast periods exist before data lands. Match fiscal-year labels (`FY26`) to existing month labels.
 - Dated rules run at base grain (usually `Month`) and roll up (`SUM` flows, `LAST` balances, counts, or rates via `rollup` or `set_time_rollup`, `AVERAGE` period means). Write ratios (``iferror(`Listening revenue` / `Paying listeners`, NULL)``) as a dateless row `formula` so every grain evaluates directly.
-- Use `dateadd` or relative windows (`[-3]:[-1]`) for period comparisons. Prorate across `[Subscription in any, Date.Month in any]` with `datedif(start, end, "D") + 1` over `daysin(Date.Month, "month")`.
+- Compare with `dateadd` or `average(Revenue[Date.Month in [-3]:[-1]])`. Prorate `[Subscription in any, Date.Month in any]` by `(datedif(start, end, "D") + 1) / daysin(Date.Month, "month")`.
 
 ## Worked build
 
@@ -165,6 +167,7 @@ if(startofmonth(`Expected close`) = Date.Month, Amount * Probability, 0)
 | Coexisting segments | Dimensions |
 | What-if questions | Temporary scenario unless asked to keep |
 
+- Test different inputs for a target in temporary snapshots. Only if the user requests a change, verify the result against current data and save the final inputs in each requested scenario.
 - Put new pages, tables, baselines, reports, and models in `workspace_default` (`Main`) unless the user names a scenario or edits screen or chat scenario assumptions. Name the target scenario on every write.
 - Live scenarios inherit unchanged base work (imports are shared read-only). Fix factual errors in the owning scenario, then name and offer to fix overridden copies.
 - Disclose in opening and closing replies when the target differs from the screen or chat scenario, and note `workspace_default` ripple effects.
