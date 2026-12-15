@@ -70,15 +70,15 @@ sum(`Cost`$[`Cost line` in {"A", "B"}, Date.Month in [-8]:[3]])
 ### Resume or run in background
 
 - To resume in any chat, read the source map and `Workbook tie-out`, skip finished sheets, and continue the first unfinished sheet from existing tables (`edit_tasks` `retry` if stopped).
-- For `edit_tasks` background builds, survey and map in chat first, put the map, tie-out spec, and finished-sheet rule in `brief`, and verify only the final step so earlier steps never re-run concurrently:
+- For `edit_tasks` background builds, survey and map in chat first, put the map, tie-out spec, and finished-sheet rule in `brief`. Chain the steps in this order.
 
 <!-- Keep table columns compact in the prompt. -->
 <!-- prettier-ignore -->
-| Stage (`verify`) | Scope |
+| Stage | Scope |
 | --- | --- |
-| 1. Foundation (`false`) | `Date`, `Last close`, dimensions, mappings, scenarios, `Main`, source map |
-| 2. Sheets (`false`) | One step per sheet chained via `depends_on` (combine neighbors if over cap, noted temporary inputs for forward refs) |
-| 3. Cross-sheet (`true`) | Replace temporary inputs with live formulas, verify cross-sheet, statement, cash, and scenario tie-outs, report per-sheet results |
+| 1. Foundation | `Date`, `Last close`, dimensions, mappings, scenarios, `Main`, source map |
+| 2. Sheets | One step per sheet chained via `depends_on` (combine neighbors if over cap, noted temporary inputs for forward refs) |
+| 3. Cross-sheet | Replace temporary inputs with live formulas, verify cross-sheet, statement, cash, and scenario tie-outs, report per-sheet results |
 
 ## Updating from a newer version
 
