@@ -10,9 +10,10 @@ Canvas blocks are interactive React visuals bound to live model datasets (`[[bui
 ## Design principles
 
 - Keep app-page prose to 1-2 lines. Reports include only requested figures, narrative, sources, qualifications, or methods (report-skill layouts count as requested).
-- Keep unrequested notes (coverage, tie-out status, estimate disclaimers, preview scope, change logs, footnotes, provenance) in chat or step reports. Show only saved/preview/estimated labels or unresolved-item flags on the page.
+- Keep unrequested notes (coverage, tie-out status, estimate disclaimers, preview scope, change logs, footnotes, provenance) in chat or step reports. Show only saved/preview/estimated status labels or unresolved-item flags on the page.
 - When asked to remove unrequested notes, move them to chat, strip that kind across the page and future edits, and list removed kinds in delegated briefs. Apply the stated removal scope to requested report content.
 - Use the user's metric definition. If data cannot support it, rename or defer and explain in chat.
+- When a percentage could refer to different totals, name the denominator in the label. Distinguish gross shares from contributions to a net total. Show the offsets, especially when the net approaches zero or changes sign.
 - Put primary controls and their financial consequence in the opening view, using business objects as controls (drag events along time, segment boundaries for allocations, endpoints for growth).
 - Selecting a mark opens inline numeric/keyboard entry with exact currency, unit, and precision. Avoid separate form panels and redundant KPI strips.
 - Show one path labeled saved + preview at rest. Once adjusted, keep the saved baseline beside preview and label key shifts (cash troughs, threshold crossings).
@@ -60,9 +61,12 @@ Inspect target components and templates via `inspect_canvas_library` (`read`) fi
 
 ## Dataset and chart binding
 
-Declare only datasets the block uses (every `data.<name>` evaluates before render).
+Declare only datasets the block uses (every `data.<name>` evaluates before render). Use `{name, table}` with an existing table’s target to reuse its layout. Values stay live. Resend the table to adopt layout changes.
+
+For hidden rows or columns, declare the visible layout. For comparisons, use a dataset per scenario or period. Name the scenario for a table fixed there.
 
 - For time-series, put variables/breakdowns in `layout.rows` and `Date` in `layout.columns`. `dataset.rows` holds periods (`xKey: "date"`), and `dataset.series` holds `{ key, label, variable, segments }`. Swap rows and columns if `dataset_evidence` has `period_count: 0` with dates in `series_names`.
+- Blank cells and calculation failures both read as null. For series `s` in `dataset.series`, `s.errors?.[i]` holds the error code at the original `dataset.rows` index, before filtering or sorting.
 - For record lists, put fields in `layout.rows` (`useAs: "VARIABLE"` for mapped dimensions) and the source-grain record-ID dimension in `layout.columns` with `NO_GRANULARITY` (verify coarser keys do not collapse rows). Each `dataset.rows` entry is one record (`date` = label, `row[entry.key]` = value).
 - Download as Excel includes a values sheet per saved Canvas dataset the page can show that reader, matching its declared row/column layout.
 - When a block lets readers pick periods, emit `shownWindows` on first render and pick changes (for example, in a `React.useEffect` on the picked period) so exported period columns keep only those periods. List time entries before variables on columns to order sheets period by period.
@@ -103,15 +107,10 @@ function Block({ data }) {
 ## Validation, visual review, and updates
 
 1. Pass `validate: true` or call `validate_code_blocks`. Inspect `readback` (`c1`-`cN` are readback-only), `plotted` min/max, and 360-1400 px warnings. Fix overlaps, overflows (Grid `minColumnWidth`, wrapping, horizontal scroll), and `"Design:"` warnings before visual review.
-2. Test built tabs, inputs, selects, and sliders with `visual_review.steps` on their `data-guide-anchor` IDs. Read each step's `outcome` and `errors` plus the review's `plotted` values and image (state changes do not save).
-3. For interactive apps, call `validate_code_blocks` with `view: "desktop-opening"` and a `brief` of intended hierarchy and constraints. Check hierarchy, alignment, direct editor placement, and baseline clarity:
-
-<!-- Keep table columns compact in the prompt. -->
-<!-- prettier-ignore -->
-| `visual_review` result | Action |
-| --- | --- |
-| `assessmentError` or absent `assessment` | Stop and disclose in chat. Never treat as passed. |
-| `assessment.revision` null | Stop (`assessment.refinement` triggers no extra edits). |
-| `assessment.revision` non-null | Apply one repair pass keeping all levers manipulable (after data-only edits, fix only defects caused by that change), then run one confirming `visual_review` with the same target, view, and brief. Stop after confirmation regardless of outcome and disclose any remaining blocking defect or unavailable check. |
+2. Recompute a displayed result from its source values. Check that chart labels, cards and tooltips agree on signs, aggregation and denominator. Include a period with offsets when available.
+3. Test built tabs, inputs, selects, and sliders with `visual_review.steps` on their `data-guide-anchor` IDs. Read each step's `outcome` and `errors` plus the review's `plotted` values and image (state changes do not save).
+4. For interactive apps, assess the opening and the state that best shows the decision after an edit. Use `visual_review.view` (`desktop-opening` or `phone-opening`), adding `steps` for the edit. Give the reader the task and expected state in `brief`. Leave out your design rationale.
+5. Compare the reader’s interpretation with the intended decision and the plotted values. Fix blocking `assessment.revision` findings. Consider `refinement` when it makes the choice or consequence clearer. Preserve working controls and recheck the same view, steps, and brief after changes.
+6. Keep the strongest working version. Stop when the decision is clear and no material defect remains, or when revisions repeat without improvement. Disclose unresolved defects in chat. If a step fails or a requested assessment is missing, stop that review and report the failure in chat. Never count it as a pass.
 
 Read via `inspect_canvas_blocks` before updating. Use `source_patches` + `datasets` for targeted updates and full `source` only for redesigns.

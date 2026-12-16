@@ -1,6 +1,6 @@
 ---
 name: build-model
-description: Use when building, editing or debugging tables, formulas, dimensions, mappings, rollups, scenarios, statements, cash or BvA.
+description: Use when building, refreshing, reconciling, editing or debugging tables, formulas, dimensions, mappings, rollups, scenarios, statements, cash or BvA.
 ---
 
 # Build the model
@@ -142,6 +142,14 @@ if(startofmonth(`Expected close`) = Date.Month, Amount * Probability, 0)
 - Drop outer dimensions deliberately when reading scoped variables (``sum(`R&D Expense`$[Account in any, Date.Month = this.Date.Month])``).
 - Formulas saved by another group on the same source key stay unsplit in a mapped-dimension table. Read omitted groups via `next`.
 - Note the source and unsplit groups below the table in the same turn using `edit_pages` `add_text` (`after_block`) or `update_text` (page or text block ref). Ask once how each splits and hold saved amounts until the user answers.
+
+### Verify mapping coverage
+
+When refreshing or reconciling a mapped report, compare every eligible source key with all saved pairs and rules (`inspect_dimension_mappings`). Identify keys reaching the fallback before netting reversals. Equal totals or unchanged exception counts can hide different keys.
+
+- Match source and report detail by stable ID. Reconcile amounts across all requested periods, currencies and business lines. Mark incomplete comparisons unverified.
+- Report unmatched keys and amounts separately from missing or ambiguous identities. Within authorized edits, map only confirmed matches, never similar names alone.
+- After a source refresh or mapping edit, rerun every affected check in scope, including previous passes, against current data. Recheck the breakdown and totals before reporting agreement.
 
 ## Tables, pages, and scenarios
 
