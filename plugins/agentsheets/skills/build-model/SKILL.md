@@ -124,11 +124,11 @@ Precedence from highest to lowest:
 - Relative reads aggregate one observation per period. Using `$` over a restated source sums all snapshots unless filtered.
 - Un-ranged single-column source reads return `after_last_close` and stop at `Last close`. Add `default_formulas.forecast: "sum(<column>)"` for post-close rows (other `[]` expressions span all periods).
 - Sum transaction ledgers. For restated syncs, inspect preview first (identical rows across stamps mean repeated current state, differing rows mean history) and filter by snapshot month (`ObservedAt.Month = this.Date.Month` or `date(2025, 11, 1)`).
-- Timeless rosters (`Employee ID` rows, no `Date`) show `last(...)` current state. Monthly staffing (`Date` columns) carries per-employee state on `[`Employee ID` in any]` and sums active headcount on `[]`.
+- Timeless rosters (`Employment ID` rows, no `Date`) show `last(...)` current state. Monthly staffing (`Date` columns) tracks each employee’s jobs separately on `[`Employment ID` in any]` and sums active positions on `[]`.
 - For changing departments, avoid `$` in `Actuals` or read dated `Department in Force`:
 
 ```formula
-sum(Headcount$[`Employee ID` where `Department in Force`$[`Employee ID` = `Employee ID`, Date.Month = this.Date.Month] = this.Department, Date.Month = this.Date.Month])
+sum(`Active Positions`$[`Employment ID` where `Department in Force`$[`Employment ID` = `Employment ID`, Date.Month = this.Date.Month] = this.Department, Date.Month = this.Date.Month])
 ```
 
 - Multiply at the deal leaf (`child_defaults` on `Total[Stage][Owner]`) so parents sum weighted deals instead of summed amounts × summed probabilities:
@@ -204,12 +204,14 @@ if(`Build Date` <> null and startofmonth(`Build Date`) = Date.Month, `Project Ca
 ```
 
 - Match business mechanics (SaaS: opening, additions, churn, ending × ARPU) and keep bookings, recognized revenue, billings, and cash distinct. Split deals into Bookings (won, close month), Open / Weighted pipeline (open, expected close month, leaf `Amount * Probability`), and Lost (if asked). Disclose ownerless deals and stage mappings.
-- Separate COGS from OpEx (R&D, S&M, G&A) driven by operational units. Pair a roster with monthly staffing keyed by `Employee ID` or cohort driving `Headcount` (`1` or count while active, else `0`) and prorated monthly pay:
+- Separate COGS from OpEx (R&D, S&M, G&A) driven by operational units. Key monthly staffing by employment record or cohort. Use `Active Positions` (`1` per active job or the active cohort count, else `0`) for prorated monthly pay:
 
 ```formula
-if(`Start Date` <> null and startofmonth(`Start Date`) <= Date.Month and (`End Date` = null or startofmonth(`End Date`) >= Date.Month), Headcount * (`Annual Pay` / 12) * (datedif(if(`Start Date` > Date.Month, `Start Date`, Date.Month), if(`End Date` <> null and `End Date` < eomonth(Date.Month, 0), `End Date`, eomonth(Date.Month, 0)), "D") + 1) / daysin(Date.Month, "month"), 0)
+if(`Start Date` <> null and startofmonth(`Start Date`) <= Date.Month and (`End Date` = null or startofmonth(`End Date`) >= Date.Month), `Active Positions` * (`Annual Pay` / 12) * (datedif(if(`Start Date` > Date.Month, `Start Date`, Date.Month), if(`End Date` <> null and `End Date` < eomonth(Date.Month, 0), `End Date`, eomonth(Date.Month, 0)), "D") + 1) / daysin(Date.Month, "month"), 0)
 ```
 
+- For monthly `Headcount`, assign `1` per `Employee ID` with any active job, else `0`, then sum across people.
+- When one employee holds multiple jobs, match each to payroll by employment ID or employer and effective dates. Preserve approved splits and source priority. For ambiguous matches or unexplained reuse, show the records and amounts and leave the affected allocation unchanged until the user confirms it.
 - Estimate pay with role-level rates (person-level only from sourced or user facts, disclose estimates). Include taxes and benefits, and keep contractors, unpaid founders (`0`), uncategorized departments, and currencies explicit.
 - Before reporting payroll, flag any planned hire matching a roster or payroll record by name or role + start month. Open the reply with that pair and each monthly pay, state totals after, and keep both until the user decides.
 
@@ -230,7 +232,12 @@ if(`Start Date` <> null and startofmonth(`Start Date`) <= Date.Month and (`End D
 
 ### Debt and cash
 
+- Before adjusting forecast cash, trace each obligation through earnings, working capital and scheduled payments. Match by payment or invoice ID, distinguishing installments. Fall back to contract and period only when they identify one obligation.
+- Add missing payments and adjust amounts or dates for confirmed matches. Flag uncertain overlaps. Equal amounts alone cannot establish a match.
 - Verify cash waterfall and debt sweep priority from source facts. Solve same-period average-balance revolver interest in closed form to prevent `#CIRC!`, and verify cash and revolver invariants every period.
+- A loan balance dropping to zero without a matching repayment or documented adjustment is a gap. Do not rely on zero forecast payments until you explain the drop.
+- Reconcile each outstanding loan across `Last close` against lender statements or independent accounting records. Flag unsupported balances. Trace opening principal, draws, capitalized charges, principal repayments and adjustments into the forecast.
+- Separate interest from principal in cash payments and past debits from future payment terms.
 
 ### Financial statements
 
@@ -243,7 +250,9 @@ if(`Start Date` <> null and startofmonth(`Start Date`) <= Date.Month and (`End D
 | Cash | Opening cash plus dated operating, working-capital, capex, debt, and financing flows. Prefer live accounting open balances over lagging CRM for overdue collections, and state the exact cash constraint date (or positive across horizon). |
 | P&L | Map ledger accounts to `Bucket` (keep `Unclassified` visible), compute `Gross Profit` and `Operating Profit` over statement variables, and nest `Account` beneath. |
 | Balance Sheet | Set `rollup: "LAST"` on `Total assets`, `Total liabilities`, and `Total equity` (include provider `Net Income` and `Retained Earnings`, exclude `Section` subtotals). Verify `Assets = Liabilities + Equity` every period and report any residual's amount, period, and accounts. |
-| Cash Flow | Reconcile to Balance Sheet cash change. Indirect: Net Income plus each working-capital, gross capex (never double-count depreciation), debt, and equity movement once, excluding cash and Retained Earnings net-income rollups. Direct: classified bank movements. |
+| Cash Flow | Reconcile to Balance Sheet cash change. For the direct method, classify bank movements. For the indirect method, adjust Net Income for noncash items and changes in operating working capital excluding cash. Count gross cash capex once. |
+
+- For debt and equity, report only cash receipts and payments as financing flows. Verify actuals against bank or journal entries. Reconcile balance changes to cash flows and noncash movements. For equity, include current-period Net Income once, even when transferred to Retained Earnings. Flag unexplained differences.
 
 - Forecast on account lines while keeping parent total sums. Ask before replacing a total if lines are blank.
 - Before reporting forecasts, compare every variable to its last 3 actual months on the same definition (Q1 booked costs, collections, debtor/creditor days, targeted KPIs) and quantify any step change or gap with months and source (user instruction, recorded change, or none found).

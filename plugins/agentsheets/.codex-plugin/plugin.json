@@ -1,6 +1,6 @@
 {
   "name": "agentsheets",
-  "version": "0.1.65+g2ac7706",
+  "version": "0.1.66+g85f7955",
   "description": "Model in cfo.ai from your agent: dimensional modeling, formulas, tables, and charts, backed by the cfo.ai MCP server.",
   "displayName": "AgentSheets",
   "shortDescription": "Financial modeling in cfo.ai, driven by your agent.",

@@ -37,7 +37,7 @@ Pick the form from the question:
 | How two things compare | Table of only the rows that differ, with a difference column |
 | What makes up a total | Bars sorted largest first, labeled with values |
 | How a figure moved over time | Line chart, at most four series |
-| What it takes to reach a target | Waterfall from the current value to the target |
+| How several levers reach a target | Waterfall from the current value to the target, one step per lever |
 
 - Make waterfall steps add up exactly to the change. Put any unexplained remainder in an `Other` step, never in a larger cause. One cause still gets a start bar, one step and an end bar.
 - Bind every model figure through a dataset. The chat's source chips come from each series' `variable`, so a typed-in figure gets no chip. Label any other figure with its source or as Ari's calculation.
@@ -95,7 +95,16 @@ type Edit = Address & { version: string } & (
     | { value: Value }
     | { clear: true }
   );
+type NewField =
+  | { property: string; value: Value | boolean }
+  | { property: string; itemId: string };
+type NewRecord = {
+  dimension: string;
+  name: string;
+  fields: [NewField, ...NewField[]];
+};
 type Receipt = {
+  itemId?: string;
   status: "saved";
   operationId: string;
   changeId: string;
@@ -113,6 +122,12 @@ interface Model {
     event: React.MouseEvent,
     id?: string,
   ): Promise<Receipt>;
+  create(
+    dataset: string,
+    record: NewRecord,
+    event: React.MouseEvent,
+    id?: string,
+  ): Promise<Receipt & { itemId: string }>;
   pendingRequests(): Promise<string[]>;
   recover(
     id: string,
@@ -121,9 +136,11 @@ interface Model {
 ```
 
 - Use the original zero-based dataset row and series key. Reads preserve order and can reject a batch with a read-only target. Edit only versioned cells. Keep the starting version with the draft. Show what Save changes.
-- Call `model.commit` from a native Save button click before awaiting anything else. Save up to 50 cells together. Null stores a blank. Clear removes an override. For retries, use one `model.newRequestId()` from the first click through retries of identical edits and versions.
+- To add an item to a manual list, use `model.create` with the exact dimension and field names from the bound table. Use a unique model name for each record and store repeatable display labels in a separate field. Link an item by its receipt’s `itemId`. Creation saves all fields together and refuses an existing name.
+- On `item_exists`, verify the existing item before choosing a different name. On `invalid_reference`, reselect the linked item. On `layout_changed`, inspect the current table and repair the binding before saving. After `pending` on a write, wait for loading and ask for another click.
+- Call `model.create` or `model.commit` from a native button click before awaiting anything else. Commit up to 50 cells together. Null stores a blank. Clear removes an override. Pass a fresh `model.newRequestId()` on the first click. Reuse it for retries of the same record creation or identical cell edits and versions.
 - Catch each rejection by `error.code`. Keep drafts. Fix malformed requests on `invalid`. On `unavailable`, including read-only views and browser previews, show the dataset without editing controls. Retry `pending` reads and recovery after loading. On `conflict`, retain the warning through refresh. Show current values and require a choice before using new versions.
-- On opening or after an `uncertain` save, await `model.pendingRequests()` then `model.recover(id)` for each ID. If either call rejects or recovery returns `unresolved`, pause editing. For a known ID or uncertain commit, keep the save unconfirmed and offer another check. Otherwise show only the check error or read-only state. Never resend an unconfirmed change under a new ID.
+- On opening or after an `uncertain` save, await `model.pendingRequests()` then `model.recover(id)` for each ID. If either call rejects or recovery returns `unresolved`, pause editing. For a known ID or uncertain save, keep the save unconfirmed and offer another check. Otherwise show only the check error or read-only state. Never resend an unconfirmed change under a new ID.
 - A receipt confirms the original save. Read current values again because calculations refresh separately and later edits or Undo may change them.
 
 ## Dataset and chart binding
