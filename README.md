@@ -22,7 +22,7 @@ tool definitions, refresh its tool catalog or start a fresh conversation.
 | Skill | When it applies |
 | ----- | --------------- |
 | `build-model` | Use when building, refreshing, reconciling, editing or debugging tables, formulas, dimensions, mappings, rollups, scenarios, statements, cash or BvA. |
-| `build-visualizations` | Use when building or reviewing Canvas charts, simulations or interactive apps. |
+| `build-visualizations` | Use when drawing a sketch on Ari's scratchpad, or building or reviewing Canvas charts, simulations or interactive apps. |
 | `formula-reference` | Use when checking cfo.ai formula syntax, operators, date grains, functions, arities, or Excel differences (parser-generated). |
 | `import-model` | Use when rebuilding a spreadsheet, export or document as a native cfo.ai model. |
 

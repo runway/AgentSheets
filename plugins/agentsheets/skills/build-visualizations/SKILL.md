@@ -1,6 +1,6 @@
 ---
 name: build-visualizations
-description: Use when building or reviewing Canvas charts, simulations or interactive apps.
+description: Use when drawing a sketch on Ari's scratchpad, or building or reviewing Canvas charts, simulations or interactive apps.
 ---
 
 # Build visualizations
@@ -22,6 +22,28 @@ Canvas blocks are interactive React visuals bound to live model datasets (`[[bui
 - Use injected theme tokens, typography roles, tabular numerals, and `formatValue`/`formatCompactValue`.
 - Encode quantity by position/length, identity by hue (1 hue per meaning), and magnitude by lightness paired with position/shape/dash/label.
 - Color deltas by business favorability (not sign), show zero as `"No change"`, use round ticks, and lock axis scales while dragging.
+
+## Sketches
+
+A sketch is one static Canvas visual that `edit_scratchpad` draws on Ari's scratchpad to answer one question in chat. It has no controls, so skip the simulator layout, saved and preview paths, and `data-guide-anchor` steps.
+
+Pick the form from the question:
+
+<!-- Keep table columns compact in the prompt. -->
+<!-- prettier-ignore -->
+| Question | Form |
+| --- | --- |
+| Why a figure changed | Waterfall: start, one step per cause, end |
+| How two things compare | Table of only the rows that differ, with a difference column |
+| What makes up a total | Bars sorted largest first, labeled with values |
+| How a figure moved over time | Line chart, at most four series |
+| What it takes to reach a target | Waterfall from the current value to the target |
+
+- Make waterfall steps add up exactly to the change. Put any unexplained remainder in an `Other` step, never in a larger cause. One cause still gets a start bar, one step and an end bar.
+- Bind every model figure through a dataset. The chat's source chips come from each series' `variable`, so a typed-in figure gets no chip. Label any other figure with its source or as Ari's calculation.
+- Keep caveats, coverage notes and methods out of the sketch. The chat reply carries at most one caveat.
+- Pass `show_in_chat: true` only for a sketch of one scenario within the tool's size limit.
+- `edit_scratchpad` does not render the sketch for review. Before replying, recompute each figure from `readback` and `dataset_evidence`, and check that labels agree with them on signs and totals.
 
 ## Full-business simulator layout
 
