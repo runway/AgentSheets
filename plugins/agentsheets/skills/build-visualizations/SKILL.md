@@ -17,7 +17,7 @@ Canvas blocks are interactive React visuals bound to live model datasets (`[[bui
 - Put primary controls and their financial consequence in the opening view, using business objects as controls (drag events along time, segment boundaries for allocations, endpoints for growth).
 - Selecting a mark opens inline numeric/keyboard entry with exact currency, unit, and precision. Avoid separate form panels and redundant KPI strips.
 - Show one path labeled saved + preview at rest. Once adjusted, keep the saved baseline beside preview and label key shifts (cash troughs, threshold crossings).
-- Compute previews locally with history fixed. Gestures change only the preview and `Reset` restores the saved baseline. Write model data only via modeling tools under user intent.
+- Compute previews locally with history fixed. Gestures change only the preview and `Reset` restores the saved baseline. Keep simulations local. Only build a save action when the user asks for an editor.
 - Trace each control through the model’s effective formulas and overrides to the displayed outcomes. Within the authorized dataset, recalculate before filtering records to the visible period so items can enter or leave it. Label approximations as estimates and explain omitted effects in chat.
 - Use injected theme tokens, typography roles, tabular numerals, and `formatValue`/`formatCompactValue`.
 - Encode quantity by position/length, identity by hue (1 hue per meaning), and magnitude by lightness paired with position/shape/dash/label.
@@ -59,6 +59,50 @@ Inspect target components and templates via `inspect_canvas_library` (`read`) fi
 - When someone asks to reword text themselves, mark it editable and tell them to click it.
 - For Ari chat buttons, add `data-ari-action` and call `emit({ type: 'startAriChat', message }, event)` synchronously in `onClick`. The person clicking sends `message` verbatim. Their personal skills can override workspace skills of the same name.
 - State the business action and current inputs so the request stands alone. Mention only known built-in or workspace skills and guides, state their scope and make them optional. Never paste its instructions.
+
+## Editing model inputs
+
+Save shared business inputs in the financial model. Reuse or create a table and bind it by `table` in the current scenario. Reserve Canvas `state` for presentation choices. Keep unsaved drafts local.
+
+Use the `model` prop in `Block`.
+
+```ts
+type Address = { row: number; series: string };
+type Value = number | string | null;
+type Edit = Address & { version: string } & (
+    | { value: Value }
+    | { clear: true }
+  );
+type Receipt = {
+  status: "saved";
+  operationId: string;
+  changeId: string;
+  refresh: "pending";
+};
+interface Model {
+  read(
+    name: string,
+    cells: Address[],
+  ): Promise<(Address & { version?: string; value?: Value })[]>;
+  newRequestId(): string;
+  commit(
+    name: string,
+    edits: Edit[],
+    event: React.MouseEvent,
+    id?: string,
+  ): Promise<Receipt>;
+  pendingRequests(): Promise<string[]>;
+  recover(
+    id: string,
+  ): Promise<Receipt | { status: "unresolved"; operationId: string }>;
+}
+```
+
+- Use the original zero-based dataset row and series key. Reads preserve order and can reject a batch with a read-only target. Edit only versioned cells. Keep the starting version with the draft. Show what Save changes.
+- Call `model.commit` from a native Save button click before awaiting anything else. Save up to 50 cells together. Null stores a blank. Clear removes an override. For retries, use one `model.newRequestId()` from the first click through retries of identical edits and versions.
+- Catch each rejection by `error.code`. Keep drafts. Fix malformed requests on `invalid`. On `unavailable`, including read-only views and browser previews, show the dataset without editing controls. Retry `pending` reads and recovery after loading. On `conflict`, retain the warning through refresh. Show current values and require a choice before using new versions.
+- On opening or after an `uncertain` save, await `model.pendingRequests()` then `model.recover(id)` for each ID. If either call rejects or recovery returns `unresolved`, pause editing. For a known ID or uncertain commit, keep the save unconfirmed and offer another check. Otherwise show only the check error or read-only state. Never resend an unconfirmed change under a new ID.
+- A receipt confirms the original save. Read current values again because calculations refresh separately and later edits or Undo may change them.
 
 ## Dataset and chart binding
 
