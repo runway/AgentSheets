@@ -17,7 +17,8 @@ Canvas blocks are interactive React visuals bound to live model datasets (`[[bui
 - Put primary controls and their financial consequence in the opening view, using business objects as controls (drag events along time, segment boundaries for allocations, endpoints for growth).
 - Selecting a mark opens inline numeric/keyboard entry with exact currency, unit, and precision. Avoid separate form panels and redundant KPI strips.
 - Show one path labeled saved + preview at rest. Once adjusted, keep the saved baseline beside preview and label key shifts (cash troughs, threshold crossings).
-- Compute live preview in local JS with history fixed. Gestures change preview only (`Reset` restores baseline). Write model data only via modeling tools under user intent.
+- Compute previews locally with history fixed. Gestures change only the preview and `Reset` restores the saved baseline. Write model data only via modeling tools under user intent.
+- Trace each control through the model’s effective formulas and overrides to the displayed outcomes. Within the authorized dataset, recalculate before filtering records to the visible period so items can enter or leave it. Label approximations as estimates and explain omitted effects in chat.
 - Use injected theme tokens, typography roles, tabular numerals, and `formatValue`/`formatCompactValue`.
 - Encode quantity by position/length, identity by hue (1 hue per meaning), and magnitude by lightness paired with position/shape/dash/label.
 - Color deltas by business favorability (not sign), show zero as `"No change"`, use round ticks, and lock axis scales while dragging.
@@ -110,10 +111,10 @@ function Block({ data }) {
 1. Pass `validate: true` or call `validate_code_blocks`. Inspect `readback` (`c1`-`cN` are readback-only), `plotted` min/max, and 360-1400 px warnings. Fix overlaps, overflows (Grid `minColumnWidth`, wrapping, horizontal scroll), and `"Design:"` warnings before visual review.
 2. Recompute a displayed result from its source values. Check that chart labels, cards and tooltips agree on signs, aggregation and denominator. Include a period with offsets when available.
 3. Test built tabs, inputs, selects, and sliders with `visual_review.steps` on their `data-guide-anchor` IDs. Read each step's `outcome` and `errors` plus the review's `plotted` values and image (state changes do not save).
-   For simulations, put `read` steps on the same outcome before adjusting, after adjusting, and after resetting. Compare the readings with the underlying values. Round only for display.
+   For simulations, put `read` steps on the same outcome before adjusting, after adjusting, and after resetting. Compare each reading with an independent calculation from the source rules for that input. Test a boundary crossing when relevant. Round only for display.
 4. Inspect the opening and, for interactive blocks, a consequential change at desktop and phone sizes using `visual_review.view` or `visual_review.viewport`. A preview tests a draft. Only an authorized save and independent read can establish persistence.
 5. Compare what a reader can conclude from each image with the requested decision and computed values. Treat an incorrect or unreadable result, a misleading comparison or a missing requested action as blocking. Separate optional refinements from defects. A picture alone does not establish that another agent reviewed it.
 6. For a build, fix material defects and repeat the affected checks. Keep the strongest working version. Stop when the decision is clear and no material defect remains, or when revisions repeat without improvement.
 7. Stop that review on a failed step, missing image or missing requested assessment. Always report the failure and remaining defects to the user in chat. Workers must also include them in the task report for the parent to relay. Never count an incomplete review as a pass.
 
-Read via `inspect_canvas_blocks` before updating. Use `source_patches` + `datasets` for targeted updates and full `source` only for redesigns.
+Read with `inspect_canvas_blocks` before editing. For changes that depend on the reviewed version, pass its `revision` as `if_revision`. Reconcile intervening edits before retrying. Use `source_patches` and `datasets` for targeted changes and full `source` for redesigns.
