@@ -5,7 +5,7 @@ description: Use when drawing a sketch on Ari's scratchpad, or building or revie
 
 # Build visualizations
 
-Canvas blocks are interactive React visuals bound to live model datasets (`[[build-model]]` owns native tables). Build a focused simulator for a focused decision, or end a full model build with a system-wide simulator of the primary outcome over time and top levers.
+Canvas blocks are interactive React visuals bound to live model datasets (`[[build-model]]` owns native tables). Start with what the reader needs to decide or do. Add controls only when they help the reader act.
 
 ## Design principles
 
@@ -14,9 +14,11 @@ Canvas blocks are interactive React visuals bound to live model datasets (`[[bui
 - When asked to remove unrequested notes, move them to chat, strip that kind across the page and future edits, and list removed kinds in delegated briefs. Apply the stated removal scope to requested report content.
 - Use the user's metric definition. If data cannot support it, rename or defer and explain in chat.
 - When a percentage could refer to different totals, name the denominator in the label. Distinguish gross shares from contributions to a net total. Show the offsets, especially when the net approaches zero or changes sign.
-- Put primary controls and their financial consequence in the opening view, using business objects as controls (drag events along time, segment boundaries for allocations, endpoints for growth).
-- Selecting a mark opens inline numeric/keyboard entry with exact currency, unit, and precision. Avoid separate form panels and redundant KPI strips.
-- Show one path labeled saved + preview at rest. Once adjusted, keep the saved baseline beside preview and label key shifts (cash troughs, threshold crossings).
+- Put the decision and its consequence together. For editable charts, make the mark a control when direct manipulation helps. Offer precise keyboard entry with units and currency.
+
+## Charts and simulations
+
+- In a simulation, show one path while saved and preview values match. After an adjustment, keep the baseline visible and label the differences that matter.
 - Compute previews locally with history fixed. Gestures change only the preview and `Reset` restores the saved baseline. Keep simulations local. Only build a save action when the user asks for an editor.
 - Trace each control through the model’s effective formulas and overrides to the displayed outcomes. Within the authorized dataset, recalculate before filtering records to the visible period so items can enter or leave it. Label approximations as estimates and explain omitted effects in chat.
 - Use injected theme tokens, typography roles, tabular numerals, and `formatValue`/`formatCompactValue`.
@@ -25,7 +27,7 @@ Canvas blocks are interactive React visuals bound to live model datasets (`[[bui
 
 ## Sketches
 
-A sketch is one static Canvas visual that `edit_scratchpad` draws on Ari's scratchpad to answer one question in chat. It has no controls, so skip the simulator layout, saved and preview paths, and `data-guide-anchor` steps.
+A sketch is one static Canvas visual that `edit_scratchpad` draws on Ari's scratchpad to answer one question in chat. Skip controls, saved and preview paths, and `data-guide-anchor` steps.
 
 Pick the form from the question:
 
@@ -45,14 +47,11 @@ Pick the form from the question:
 - Pass `show_in_chat: true` only for a sketch of one scenario within the tool's size limit.
 - `edit_scratchpad` does not render the sketch for review. Before replying, recompute each figure from `readback` and `dataset_evidence`, and check that labels agree with them on signs and totals.
 
-## Full-business simulator layout
+## Composition
 
-Order the opening view top to bottom:
+For a new design, compare different ways the reader could complete the task. Choose what to lead with by the comparison or action that matters most. End a full model build with a simulator that connects the main business outcome over time to the few drivers that can change it. For a targeted edit, preserve the working composition.
 
-1. One-sentence live headline stating the business question and outcome in company terms (optional inline draggable inputs).
-2. Primary outcome chart over time with saved baseline, milestones, and labeled threshold crossings (such as min cash).
-3. Top revenue, cost, and funding levers beside or beneath on a shared axis with a small sensitivity curve showing current value and threshold crossing.
-4. Lower-priority supporting detail below the fold.
+Use spacing, alignment and type to group related values. Keep labels that distinguish scenarios, periods or units. Remove repeated headings and decoration that compete with the evidence. Give borders, color, icons and motion a specific job. Recheck the reading order and the first useful action on a phone.
 
 ## Components, controls, and host events
 
@@ -191,7 +190,7 @@ function Block({ data }) {
 
 ## Validation, visual review, and updates
 
-1. Pass `validate: true` or call `validate_code_blocks`. Inspect `readback` (`c1`-`cN` are readback-only), `plotted` min/max, and 360-1400 px warnings. Fix overlaps, overflows (Grid `minColumnWidth`, wrapping, horizontal scroll), and `"Design:"` warnings before visual review.
+1. Pass `validate: true` or call `validate_code_blocks`. Inspect `readback` (`c1`-`cN` are readback-only), `plotted` min/max, and 360-1400 px warnings. Investigate overlaps, overflow and `Design:` measurements in the source and affected view. Fix clipped, obscured or illegible content. Check scrolling and continuous motion even when a still image looks fine. Recheck after each repair.
 2. Recompute a displayed result from its source values. Check that chart labels, cards and tooltips agree on signs, aggregation and denominator. Include a period with offsets when available.
 3. Test built tabs, inputs, selects, and sliders with `visual_review.steps` on their `data-guide-anchor` IDs. Read each step's `outcome` and `errors` plus the review's `plotted` values and image (state changes do not save).
    For simulations, put `read` steps on the same outcome before adjusting, after adjusting, and after resetting. Compare each reading with an independent calculation from the source rules for that input. Test a boundary crossing when relevant. Round only for display.
