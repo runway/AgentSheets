@@ -151,7 +151,7 @@ For hidden rows or columns, declare the visible layout. For comparisons, use a d
 - For time-series, put variables/breakdowns in `layout.rows` and `Date` in `layout.columns`. `dataset.rows` holds periods (`xKey: "date"`), and `dataset.series` holds `{ key, label, variable, segments }`. Swap rows and columns if `dataset_evidence` has `period_count: 0` with dates in `series_names`.
 - Blank cells and calculation failures both read as null. For series `s` in `dataset.series`, `s.errors?.[i]` holds the error code at the original `dataset.rows` index, before filtering or sorting.
 - For record lists, put fields in `layout.rows` (`useAs: "VARIABLE"` for mapped dimensions) and the source-grain record-ID dimension in `layout.columns` with `NO_GRANULARITY` (verify coarser keys do not collapse rows). Each `dataset.rows` entry is one record (`date` = label, `row[entry.key]` = value).
-- On bound tables, match a manual item by its permanent ID. For records in columns use `dataset.rowItemIds?.[i]` at the original row index. For records in rows use `dataset.series[i].itemId`. After refresh, find the ID again. A missing ID cannot confirm a match by label or position.
+- On bound tables, match a manual item by its permanent ID. For records in columns use `dataset.rowItemIds?.[i]` at the original row index. For records in rows use `dataset.series[i].itemId`. For nested items match the full `series[i].itemPath` or `rowItemPaths[i]` in axis order. Include `filterItemIds` when present. These IDs cover manual items only. Match the variable and period separately. After refresh, find the IDs again. A missing ID cannot confirm a match by label or position.
 - Download as Excel includes a values sheet per saved Canvas dataset the page can show that reader, matching its declared row/column layout.
 - When a block lets readers pick periods, emit `shownWindows` on first render and pick changes (for example, in a `React.useEffect` on the picked period) so exported period columns keep only those periods. List time entries before variables on columns to order sheets period by period.
 - Restrict sensitive rows via dataset `include` (code filters hide display only).
@@ -187,6 +187,12 @@ function Block({ data }) {
   );
 }
 ```
+
+## Save calculation examples
+
+For nontrivial calculations in a page Canvas, keep the logic in a helper the display calls. Save a top-level `function canvasChecks(check) { ... }` alongside it. Call `check(name, actual, expected)` with a descriptive name, the helper's result on synthetic inputs and an independently calculated expectation. Compare finite numbers, strings, booleans or nulls exactly. For floating-point noise, supply an absolute tolerance as the fourth argument. Check money in integer minor units. Include a boundary and preserve earlier checks during edits. Use no customer data, IDs or live state. Run synchronously and return nothing.
+
+Browser validation runs these examples in a separate empty frame. Inspect `checks.passed` and `checks.failures` on the saved revision. A missing report proves nothing. A valid render can still fail a calculation. Verify live inputs, interactions and saves separately.
 
 ## Validation, visual review, and updates
 

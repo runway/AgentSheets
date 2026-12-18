@@ -148,7 +148,8 @@ if(startofmonth(`Expected close`) = Date.Month, Amount * Probability, 0)
 When refreshing or reconciling a mapped report, compare every eligible source key with all saved pairs and rules (`inspect_dimension_mappings`). Identify keys reaching the fallback before netting reversals. Equal totals or unchanged exception counts can hide different keys.
 
 - Match source and report detail by stable ID. Reconcile amounts across all requested periods, currencies and business lines. Mark incomplete comparisons unverified.
-- Report unmatched keys and amounts separately from missing or ambiguous identities. Within authorized edits, map only confirmed matches, never similar names alone.
+- Report unmatched keys and amounts separately from missing or ambiguous identities. Similar names alone cannot confirm a match.
+- If an unresolved discrepancy blocks publication under the user’s instructions, report the decision needed and stop. Do not save even confirmed matches to the affected scenario. Otherwise map only confirmed matches within scope.
 - After a source refresh or mapping edit, rerun every affected check in scope, including previous passes, against current data. Recheck the breakdown and totals before reporting agreement.
 
 ## Tables, pages, and scenarios
