@@ -93,6 +93,7 @@ type Value = number | string | null;
 type Edit = Address & { version: string } & (
     | { value: Value }
     | { clear: true }
+    | { check: true }
   );
 type NewField =
   | { property: string; value: Value | boolean }
@@ -135,9 +136,11 @@ interface Model {
 ```
 
 - Use the original zero-based dataset row and series key. Reads preserve order and can reject a batch with a read-only target. Edit only versioned cells. Keep the starting version with the draft. Show what Save changes.
+- When a decision depends on other editable inputs, read them with the edited cells. Verify the values match the preview. Include each additional input’s address and original version with `check: true` in the same commit. These checks prevent a stale save without writing those inputs.
+- Checks and edits must name distinct cells in one dataset. A commit needs at least one edit. Calculated results have no version to check. Treat them as advisory unless you can check all inputs they depend on.
 - To add an item to a manual list, use `model.create` with the exact dimension and field names from the bound table. Use a unique model name for each record and store repeatable display labels in a separate field. Link an item by its receipt’s `itemId`. Creation saves all fields together and refuses an existing name.
 - On `item_exists`, verify the existing item before choosing a different name. On `invalid_reference`, reselect the linked item. On `layout_changed`, inspect the current table and repair the binding before saving. After `pending` on a write, wait for loading and ask for another click.
-- Call `model.create` or `model.commit` from a native button click before awaiting anything else. Commit up to 50 cells together. Null stores a blank. Clear removes an override. Pass a fresh `model.newRequestId()` on the first click. Reuse it for retries of the same record creation or identical cell edits and versions.
+- Call `model.create` or `model.commit` from a native button click before awaiting anything else. Commit up to 50 cells including checks. Null stores a blank. Clear removes an override. Pass a fresh `model.newRequestId()` on the first click. Reuse it only for an identical retry. Preserve all fields, cell order, edits, checks and versions.
 - Catch each rejection by `error.code`. Keep drafts. Fix malformed requests on `invalid`. On `unavailable`, including read-only views and browser previews, show the dataset without editing controls. Retry `pending` reads and recovery after loading. On `conflict`, retain the warning through refresh. Show current values and require a choice before using new versions.
 - On opening or after an `uncertain` save, await `model.pendingRequests()` then `model.recover(id)` for each ID. If either call rejects or recovery returns `unresolved`, pause editing. For a known ID or uncertain save, keep the save unconfirmed and offer another check. Otherwise show only the check error or read-only state. Never resend an unconfirmed change under a new ID.
 - A receipt confirms the original save. Read current values again because calculations refresh separately and later edits or Undo may change them.
@@ -198,9 +201,10 @@ Browser validation runs these examples in a separate empty frame. Inspect `check
 
 1. Pass `validate: true` or call `validate_code_blocks`. Inspect `readback` (`c1`-`cN` are readback-only), `plotted` min/max, and 360-1400 px warnings. Investigate overlaps, overflow and `Design:` measurements in the source and affected view. Fix clipped, obscured or illegible content. Check scrolling and continuous motion even when a still image looks fine. Recheck after each repair.
 2. Recompute a displayed result from its source values. Check that chart labels, cards and tooltips agree on signs, aggregation and denominator. Include a period with offsets when available.
-3. Test built tabs, inputs, selects, and sliders with `visual_review.steps` on their `data-guide-anchor` IDs. Read each step's `outcome` and `errors` plus the review's `plotted` values and image (state changes do not save).
+3. Exercise controls with `visual_review.steps` on their `data-guide-anchor` IDs. Check each step’s `outcome`, `errors` and `warnings`. Verify the intended change in the displayed result, `plotted` values or image.
    For simulations, put `read` steps on the same outcome before adjusting, after adjusting, and after resetting. Compare each reading with an independent calculation from the source rules for that input. Test a boundary crossing when relevant. Round only for display.
-4. Inspect the opening and, for interactive blocks, a consequential change at desktop and phone sizes using `visual_review.view` or `visual_review.viewport`. A preview tests a draft. Only an authorized save and independent read can establish persistence.
+4. On desktop and phone, inspect the opening and, where controls exist, a consequential change using `visual_review.view` or `visual_review.viewport`. For new or changed visual states, set `visual_review.theme` to `light` and `dark` in separate calls. Repeat the actions that reveal the affected content in each theme.
+   - A preview tests a draft. Only an authorized save and independent read can establish persistence.
 5. Compare what a reader can conclude from each image with the requested decision and computed values. Treat an incorrect or unreadable result, a misleading comparison or a missing requested action as blocking. Separate optional refinements from defects. A picture alone does not establish that another agent reviewed it.
 6. For a build, fix material defects and repeat the affected checks. Keep the strongest working version. Stop when the decision is clear and no material defect remains, or when revisions repeat without improvement.
 7. Stop that review on a failed step, missing image or missing requested assessment. Always report the failure and remaining defects to the user in chat. Workers must also include them in the task report for the parent to relay. Never count an incomplete review as a pass.
