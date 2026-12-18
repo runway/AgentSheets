@@ -81,9 +81,15 @@ Inspect target components and templates via `inspect_canvas_library` (`read`) fi
 - For Ari chat buttons, add `data-ari-action` and call `emit({ type: 'startAriChat', message }, event)` synchronously in `onClick`. The person clicking sends `message` verbatim. Their personal skills can override workspace skills of the same name.
 - State the business action and current inputs so the request stands alone. Mention only known built-in or workspace skills and guides, state their scope and make them optional. Never paste its instructions.
 
+## Presentation choices
+
+- For one person’s display preferences, read `viewState = {}` in `Block`. On a direct interaction call `emit({type: 'setViewState', patch})`. For signed-in viewers in the active workspace, this browser can remember small choices per account, scenario and block. Storage can fail, evict choices or clear on sign-out. Anonymous, historical and review views are temporary.
+- Use `state` and `setState` for shared scenario settings. Both patches replace top-level keys and use `null` to reset a key. Keep sensitive values and drafts out of preferences.
+- For a personal change, use an existing control. A change to shared code or defaults affects everyone.
+
 ## Editing model inputs
 
-Save shared business inputs in the financial model. Reuse or create a table and bind it by `table` in the current scenario. Reserve Canvas `state` for presentation choices. Keep unsaved drafts local.
+Save shared business inputs in the financial model. Reuse or create a table and bind it by `table` in the current scenario. Keep unsaved drafts local.
 
 Read `model.mode` in `Block` on each render.
 
