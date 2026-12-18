@@ -85,7 +85,10 @@ Inspect target components and templates via `inspect_canvas_library` (`read`) fi
 
 Save shared business inputs in the financial model. Reuse or create a table and bind it by `table` in the current scenario. Reserve Canvas `state` for presentation choices. Keep unsaved drafts local.
 
-Use the `model` prop in `Block`.
+Read `model.mode` in `Block` on each render.
+
+- Offer saves only in `editable` and check individual inputs before editing. Keep drafts while `pending`.
+- In `readOnly` and `preview`, keep navigation and local exploration usable. Mobile pages are read-only at any width. Describe where a link leads without promising edits.
 
 ```ts
 type Address = { row: number; series: string };
@@ -111,6 +114,7 @@ type Receipt = {
   refresh: "pending";
 };
 interface Model {
+  readonly mode: "editable" | "pending" | "readOnly" | "preview";
   read(
     name: string,
     cells: Address[],
@@ -142,7 +146,7 @@ interface Model {
 - On `item_exists`, verify the existing item before choosing a different name. On `invalid_reference`, reselect the linked item. On `layout_changed`, inspect the current table and repair the binding before saving. After `pending` on a write, wait for loading and ask for another click.
 - Call `model.create` or `model.commit` from a native button click before awaiting anything else. Commit up to 50 cells including checks. Null stores a blank. Clear removes an override. Pass a fresh `model.newRequestId()` on the first click. Reuse it only for an identical retry. Preserve all fields, cell order, edits, checks and versions.
 - Catch each rejection by `error.code`. Keep drafts. Fix malformed requests on `invalid`. On `unavailable`, including read-only views and browser previews, show the dataset without editing controls. Retry `pending` reads and recovery after loading. On `conflict`, retain the warning through refresh. Show current values and require a choice before using new versions.
-- On opening or after an `uncertain` save, await `model.pendingRequests()` then `model.recover(id)` for each ID. If either call rejects or recovery returns `unresolved`, pause editing. For a known ID or uncertain save, keep the save unconfirmed and offer another check. Otherwise show only the check error or read-only state. Never resend an unconfirmed change under a new ID.
+- When the view becomes editable or after an `uncertain` save, await `model.pendingRequests()` then `model.recover(id)` for each ID. If either call rejects or recovery returns `unresolved`, pause editing. For a known ID or uncertain save, keep the save unconfirmed and offer another check. Otherwise show only the check error or read-only state. Never resend an unconfirmed change under a new ID.
 - A receipt confirms the original save. Read current values again because calculations refresh separately and later edits or Undo may change them.
 
 ## Dataset and chart binding
