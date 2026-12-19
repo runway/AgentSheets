@@ -49,9 +49,22 @@ Pick the form from the question:
 
 ## Composition
 
-For a new design, compare different ways the reader could complete the task. Choose what to lead with by the comparison or action that matters most. End a full model build with a simulator that connects the main business outcome over time to the few drivers that can change it. For a targeted edit, preserve the working composition.
+For a new app or substantial redesign, try a different approach in a `validate_code_blocks` draft. Compare both designs with the same calculations, data, viewport and theme.
+
+- For an interactive app, change the main control so the reader takes a different action. Compare the images before and after acting. Can the reader find their selection, see the financial effect and return without losing their place?
+- For a display, show the same relationship another way. Which version makes the comparison and its financial significance easier to see?
+
+For an independent opinion, send both designs together without identifying your favorite. Verify the saved choice.
+
+For a targeted edit, preserve the working composition. End a full model build with a simulator that connects the main business outcome over time to the few drivers that can change it.
 
 Use spacing, alignment and type to group related values. Keep labels that distinguish scenarios, periods or units. Remove repeated headings and decoration that compete with the evidence. Give borders, color, icons and motion a specific job. Recheck the reading order and the first useful action on a phone.
+
+For a design choice a future editor might undo by mistake, leave a short comment beside the affected code in the same edit. Explain the constraint, what the choice makes easier and when to reconsider it.
+
+Page viewers can read source comments. Leave out private details, personal preferences and chat references.
+
+On later edits, treat these notes as context. Check the reason against the current request and the rendered result. Revise or remove a note when its reason changes.
 
 ## Components, controls, and host events
 
@@ -168,7 +181,7 @@ For hidden rows or columns, declare the visible layout. For comparisons, use a d
 - Download as Excel includes a values sheet per saved Canvas dataset the page can show that reader, matching its declared row/column layout.
 - When a block lets readers pick periods, emit `shownWindows` on first render and pick changes (for example, in a `React.useEffect` on the picked period) so exported period columns keep only those periods. List time entries before variables on columns to order sheets period by period.
 - Restrict sensitive rows via dataset `include` (code filters hide display only).
-- Never stack unsegmented parents (`segments: []`) with segmented children.
+- Never stack unsegmented parents (`segments: []`) with segmented children. When a stack represents a total, show any series that would double-count a contribution separately. Check that signed contributions sum to the source total in every period.
 - Share axes only across comparable units/scales.
 
 <!-- Keep table columns compact in the prompt. -->
@@ -201,11 +214,22 @@ function Block({ data }) {
 }
 ```
 
-## Save calculation examples
+## Save regression tests
 
-For nontrivial calculations in a page Canvas, keep the logic in a helper the display calls. Save a top-level `function canvasChecks(check) { ... }` alongside it. Call `check(name, actual, expected)` with a descriptive name, the helper's result on synthetic inputs and an independently calculated expectation. Compare finite numbers, strings, booleans or nulls exactly. For floating-point noise, supply an absolute tolerance as the fourth argument. Check money in integer minor units. Include a boundary and preserve earlier checks during edits. Use no customer data, IDs or live state. Run synchronously and return nothing.
+For nontrivial calculations or interactive decisions in a page Canvas, define a single top-level `canvasChecks` function. Keep earlier tests. Use synthetic inputs only, with no customer data, IDs or live state.
 
-Browser validation runs these examples in a separate empty frame. Inspect `checks.passed` and `checks.failures` on the saved revision. A missing report proves nothing. A valid render can still fail a calculation. Verify live inputs, interactions and saves separately.
+- For calculations alone, use `function canvasChecks(check)`. Exercise the same helper as the app, including a boundary.
+- When controls change a financial result, use `async function canvasChecks(check, mount)` instead. Keep calculation checks in this function too. Test the path from the control to the displayed value.
+
+Render the actual component with synthetic props using `const {root, act} = await mount(<Block {...fixture} />)`. Find a control in `root` by its guide anchor and use `await act(() => button.click())`, then check the rendered text. Each mount starts fresh.
+
+Call `check(name, actual, expected)` with a descriptive name and an independently computed expectation. Compare finite numbers, strings, booleans or nulls exactly. Use integer minor units for money and an optional fourth argument for absolute numeric tolerance.
+
+Await each step in order and return nothing.
+
+Browser validation runs the tests in a separate empty frame. Inspect `checks.passed` and `checks.failures` on the saved revision. A missing report proves nothing.
+
+A valid render can still fail a test. Verify real inputs, interactions and saves separately.
 
 ## Validation, visual review, and updates
 
@@ -215,7 +239,8 @@ Browser validation runs these examples in a separate empty frame. Inspect `check
    For simulations, put `read` steps on the same outcome before adjusting, after adjusting, and after resetting. Compare each reading with an independent calculation from the source rules for that input. Test a boundary crossing when relevant. Round only for display.
 4. On desktop and phone, inspect the opening and, where controls exist, a consequential change using `visual_review.view` or `visual_review.viewport`. For touch, use `phone-opening` or set `viewport.touch: true`. Count taps only if `framing.touch` is true. A mouse fallback checks phone layout only. For new or changed visual states, set `visual_review.theme` to `light` and `dark` in separate calls. Repeat the actions that reveal the affected content in each theme.
    - A preview tests a draft. Only an authorized save and independent read can establish persistence.
-5. Compare what a reader can conclude from each image with the requested decision and computed values. Treat an incorrect or unreadable result, a misleading comparison or a missing requested action as blocking. Separate optional refinements from defects. A picture alone does not establish that another agent reviewed it.
+5. Compare what a reader can conclude from each image with the requested decision and computed values. Treat an incorrect or unreadable result, a misleading comparison or a missing requested action as blocking. Separate optional refinements from defects.
+   - For a new interactive app someone else will use, check the first impression with `consult_agent` when available. Give it the reader’s task and selected screenshot file IDs, omitting your rationale and expected answer. Ask what it would do first and what changes financially. Check its reading against the model and the actual controls.
 6. For a build, fix material defects and repeat the affected checks. Keep the strongest working version. Stop when the decision is clear and no material defect remains, or when revisions repeat without improvement.
 7. Stop that review on a failed step, missing image or missing requested assessment. Always report the failure and remaining defects to the user in chat. Workers must also include them in the task report for the parent to relay. Never count an incomplete review as a pass.
 
