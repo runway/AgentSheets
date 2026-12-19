@@ -181,6 +181,7 @@ For hidden rows or columns, declare the visible layout. For comparisons, use a d
 - Download as Excel includes a values sheet per saved Canvas dataset the page can show that reader, matching its declared row/column layout.
 - When a block lets readers pick periods, emit `shownWindows` on first render and pick changes (for example, in a `React.useEffect` on the picked period) so exported period columns keep only those periods. List time entries before variables on columns to order sheets period by period.
 - Restrict sensitive rows via dataset `include` (code filters hide display only).
+- For a breakdown of a total, check each category against its source rows, including signed adjustments. Look for missing rows and show any unexplained difference separately as unclassified.
 - Never stack unsegmented parents (`segments: []`) with segmented children. When a stack represents a total, show any series that would double-count a contribution separately. Check that signed contributions sum to the source total in every period.
 - Share axes only across comparable units/scales.
 
