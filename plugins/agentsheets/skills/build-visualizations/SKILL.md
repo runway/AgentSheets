@@ -215,7 +215,9 @@ For nontrivial calculations or interactive decisions in a page Canvas, define a 
 - For calculations alone, use `function canvasChecks(check)`. Exercise the same helper as the app, including a boundary.
 - When controls change a financial result, use `async function canvasChecks(check, mount)` instead. Keep calculation checks in this function too. Test the path from the control to the displayed value.
 
-Render the actual component with synthetic props using `const {root, act} = await mount(<Block {...fixture} />)`. Find a control in `root` by its guide anchor and use `await act(() => button.click())`, then check the rendered text. Each mount starts fresh.
+Render the actual component with synthetic props using `const {root, act, rerender} = await mount(<Block {...fixture} />)`. Find a control in `root` by its guide anchor and use `await act(() => button.click())`, then check the rendered text.
+
+When an action depends on model data, test it through a refresh. Use `await rerender(<Block {...updatedFixture} />)` for fresh props on the same open app. Check what looks saved, what remains a draft and what the user can safely do next. A new `mount` starts fresh.
 
 Call `check(name, actual, expected)` with a descriptive name and an independently computed expectation. Compare finite numbers, strings, booleans or nulls exactly. Use integer minor units for money and an optional fourth argument for absolute numeric tolerance.
 
