@@ -195,6 +195,7 @@ When refreshing or reconciling a mapped report, compare every eligible source ke
 - For contradictions, cite saved value, table, variable, segments, period, and corrected value. When a figure measures the same thing as an earlier chat figure (including before restart or rebuild), name the earlier figure and split the difference into data or input versus method changes.
 - QuickBooks IDs (`TRANSACTION_ID`, `ID`) do not appear in QuickBooks UI, so cite type, date, payee, amount, account, memo, and doc number. P&L and Balance Sheet follow `accounting_basis` from `inspect_integrations` (cash omits unpaid bills, and basis changes rewrite history).
 - Check `status: "applied"` readbacks across start, mid, and end periods on mid-window changes (hire, termination, rate change, FX) plus coarse rollups, and verify record cells against source facts (salaried month = annual / 12).
+- For a bottom-up rollup, vary one child’s local adjustment alone in a temporary snapshot. Check the expected parent change and unchanged siblings. A shared input can bypass the adjustment.
 - For attached workbooks, identify formula cells, recompute headline outputs independently from literal inputs, and reconcile against `inspect_table_blocks` readbacks and recalculated Excel outputs before delivery.
 - Before `deliver_files` on Excel workbooks, run `cfoai_workbook.recalculate_workbook` (pass `baseline` as the starting workbook path when retained input tabs stay untouched, or omit `baseline` when standardizing the full workbook), inspect `[ERROR]` and `[CHECK]` diagnostics, fix genuine defects, and re-run.
 
@@ -217,6 +218,8 @@ if(`Start Date` <> null and startofmonth(`Start Date`) <= Date.Month and (`End D
 
 - For monthly `Headcount`, assign `1` per `Employee ID` with any active job, else `0`, then sum across people.
 - When one employee holds multiple jobs, match each to payroll by employment ID or employer and effective dates. Preserve approved splits and source priority. For ambiguous matches or unexplained reuse, show the records and amounts and leave the affected allocation unchanged until the user confirms it.
+- Before confirming staffing totals, compare each saved table block’s visible employees and roles with eligible jobs for that period. Include second jobs and approved splits within the requested item filters.
+- Gate payroll comparisons at close on independent coverage checks per employer and period. Match expected and posted records both ways at the available detail. Distinguish confirmed zero pay and approved exclusions from missing records.
 - Estimate pay with role-level rates (person-level only from sourced or user facts, disclose estimates). Include taxes and benefits, and keep contractors, unpaid founders (`0`), uncategorized departments, and currencies explicit.
 - Before reporting payroll, flag any planned hire matching a roster or payroll record by name or role + start month. Open the reply with that pair and each monthly pay, state totals after, and keep both until the user decides.
 
