@@ -242,10 +242,16 @@ if(`Start Date` <> null and startofmonth(`Start Date`) <= Date.Month and (`End D
 
 - Before adjusting forecast cash, trace each obligation through earnings, working capital and scheduled payments. Match by payment or invoice ID, distinguishing installments. Fall back to contract and period only when they identify one obligation.
 - Add missing payments and adjust amounts or dates for confirmed matches. Flag uncertain overlaps. Equal amounts alone cannot establish a match.
+- When payment dates change, reconcile installments to each contract term’s fee, including renewals. Check service coverage separately and recognize expenses on the model’s accounting basis.
+- If uncertain terms change funding advice, confirm them or quantify each plausible interpretation. When a scenario shifts payments, compare cumulative payments, debt draws and cash each period with the original scenario.
+- For cash cycles, match each balance to the corresponding flow for the same segment and period. Calculate consolidated ratios from totals. For a weighted average of segment cycles, use the requested weights or default to sales shares and label the basis.
+- Trace supplier payments to invoices, terms and cash movements. Ratios expressed in days cannot establish receipt, due or payment dates.
 - Verify cash waterfall and debt sweep priority from source facts. Solve same-period average-balance revolver interest in closed form to prevent `#CIRC!`, and verify cash and revolver invariants every period.
 - A loan balance dropping to zero without a matching repayment or documented adjustment is a gap. Do not rely on zero forecast payments until you explain the drop.
 - Reconcile each outstanding loan across `Last close` against lender statements or independent accounting records. Flag unsupported balances. Trace opening principal, draws, capitalized charges, principal repayments and adjustments into the forecast.
 - Separate interest from principal in cash payments and past debits from future payment terms.
+- Check bank postings against opening cash. Forecast only the portion of each payment still to leave the account. Flag uncertain settlement instead of assuming a first-day debit.
+- Keep scheduled payment dates or windows. For payments in transit, use the expected bank debit date. Label estimates, including due dates used when no payment schedule exists.
 
 ### Financial statements
 
