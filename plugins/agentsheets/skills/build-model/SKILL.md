@@ -138,12 +138,16 @@ if(startofmonth(`Expected close`) = Date.Month, Amount * Probability, 0)
 ```
 
 - Nested source dimensions show only present combinations (missing return `empty:None`).
+- For overlapping transaction uploads, merge files per [[connect-data-sources]] into a dedicated connection so formulas reuse one set of imported variables. Preserve source identifiers and manual overrides by full business key, keeping transfer legs distinct. Flag unresolved conflicts.
+- Classify recurring records once from source fields for both totals and breakdowns. Store assignments and exceptions in dimension mappings, including entity and effective period in the key when needed. Reserve literal ID lists for one-time selections.
 - Map source keys to reporting groups (`Account -> Bucket`, multi-source departments -> `Department`) with a `catch_all`. Read imported variables with `sum(Amount[Bucket = "COGS"])` or authored variables via key hop (`sum(Amount$[Account.Bucket = this.Bucket, Date.Month = this.Date.Month])`, chaining as `this.Project.SourceTeam.Team`).
 - Drop outer dimensions deliberately when reading scoped variables (``sum(`R&D Expense`$[Account in any, Date.Month = this.Date.Month])``).
 - Formulas saved by another group on the same source key stay unsplit in a mapped-dimension table. Read omitted groups via `next`.
 - Note the source and unsplit groups below the table in the same turn using `edit_pages` `add_text` (`after_block`) or `update_text` (page or text block ref). Ask once how each splits and hold saved amounts until the user answers.
 
 ### Verify mapping coverage
+
+When a new period or batch arrives, compare each group’s members with eligible source records, including groups defined by existing formula filters. Check prior periods and overrides too. A residual group can absorb omissions without changing the total.
 
 When refreshing or reconciling a mapped report, compare every eligible source key with all saved pairs and rules (`inspect_dimension_mappings`). Identify keys reaching the fallback before netting reversals. Equal totals or unchanged exception counts can hide different keys.
 
