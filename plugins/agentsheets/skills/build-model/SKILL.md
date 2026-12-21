@@ -217,6 +217,10 @@ if(`Start Date` <> null and startofmonth(`Start Date`) <= Date.Month and (`End D
 ```
 
 - For monthly `Headcount`, assign `1` per `Employee ID` with any active job, else `0`, then sum across people.
+- Size a hiring plan against monthly staffing and annual headcount assumptions for the company and relevant departments. Label department counts based on assumed shares as estimates.
+- For a company-wide plan, reconcile opening headcount plus hires minus departures to month-end headcount. Show replacement hires separately from net growth, even when headcount stays flat.
+- Prorate pay for everyone active during the month, including midmonth departures.
+- For specific roles, check which hires the forecast already includes and keep the requested scope.
 - When one employee holds multiple jobs, match each to payroll by employment ID or employer and effective dates. Preserve approved splits and source priority. For ambiguous matches or unexplained reuse, show the records and amounts and leave the affected allocation unchanged until the user confirms it.
 - Before confirming staffing totals, compare each saved table block’s visible employees and roles with eligible jobs for that period. Include second jobs and approved splits within the requested item filters.
 - Gate payroll comparisons at close on independent coverage checks per employer and period. Match expected and posted records both ways at the available detail. Distinguish confirmed zero pay and approved exclusions from missing records.
@@ -255,6 +259,8 @@ if(`Start Date` <> null and startofmonth(`Start Date`) <= Date.Month and (`End D
 
 ### Financial statements
 
+- When adding entity reports, check that each eligible posting contributes once across the requested groups. Flag omissions and duplicates. Reconcile each period after eliminations to a consolidated statement or source total derived independently of those reports.
+- If a statement edit omits the last row of a range, stop before the next distinct section. Ask where to stop only if the layout leaves multiple plausible endpoints.
 - Unless source facts or instructions differ, set `Gross Profit = Revenue - COGS` (excluding other operating income), use `Net Income Attributable to Common` and `Common Equity` for per-share metrics, `ROE`, and parent margins, and add back all operating D&A lines for `EBITDA` and `FFO`.
 
 <!-- Keep table columns compact in the prompt. -->
@@ -263,9 +269,10 @@ if(`Start Date` <> null and startofmonth(`Start Date`) <= Date.Month and (`End D
 | --- | --- |
 | Cash | Opening cash plus dated operating, working-capital, capex, debt, and financing flows. Prefer live accounting open balances over lagging CRM for overdue collections, and state the exact cash constraint date (or positive across horizon). |
 | P&L | Map ledger accounts to `Bucket` (keep `Unclassified` visible), compute `Gross Profit` and `Operating Profit` over statement variables, and nest `Account` beneath. |
-| Balance Sheet | Set `rollup: "LAST"` on `Total assets`, `Total liabilities`, and `Total equity` (include provider `Net Income` and `Retained Earnings`, exclude `Section` subtotals). Verify `Assets = Liabilities + Equity` every period and report any residual's amount, period, and accounts. |
-| Cash Flow | Reconcile to Balance Sheet cash change. For the direct method, classify bank movements. For the indirect method, adjust Net Income for noncash items and changes in operating working capital excluding cash. Count gross cash capex once. |
+| Balance Sheet | Set `rollup: "LAST"` on `Total assets`, `Total liabilities`, and `Total equity` (include provider `Net Income` and `Retained Earnings`, exclude `Section` subtotals). Verify `Assets = Liabilities + Equity` every period and report any residual's amount, period, and accounts. To derive forecast flows from accounts other than cash, compare successive calculated closing balances starting at the last actual close. Exclude noncash changes such as transfers and flag missing forecasts as gaps. |
+| Cash Flow | Reconcile opening cash plus net cash flow to Balance Sheet cash each period. For the direct method, classify bank movements. For the indirect method, adjust Net Income for noncash items and changes in operating working capital excluding cash. Count gross cash capex once. |
 
+- Reconcile revised revenue with existing components each period. For credit sales in cash forecasts, reconcile revenue to billings and calculate collections and closing receivables from opening balances, invoices, terms and adjustments. Quantify timing and scope differences before combining independent forecasts.
 - For debt and equity, report only cash receipts and payments as financing flows. Verify actuals against bank or journal entries. Reconcile balance changes to cash flows and noncash movements. For equity, include current-period Net Income once, even when transferred to Retained Earnings. Flag unexplained differences.
 
 - Forecast on account lines while keeping parent total sums. Ask before replacing a total if lines are blank.
