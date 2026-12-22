@@ -11,6 +11,18 @@ One shared model backs each workspace, with tables as views. Variable names, for
 - Read dependents before deleting a variable or dimension. Do not re-confirm deletes the user requested, limit `force` to objects they named, and never delete system `Date`.
 - Calls in the same step run concurrently. Sequence dependent writes across steps, or bundle table layout and formulas in one `edit_table_blocks` (`create`) call.
 
+## Building from a source document
+
+- For complex calculations, build a live check beside your other working papers. Derive a control total directly from the original records, independently of the model's formulas and mappings. Show the modeled total, the difference and any exclusions, and read the results before building on them.
+- Where interpretations conflict, calculate both at the first point where they differ. Use the source definitions, units and coverage to decide. State the choice.
+- Count the values in each supplied series before using it. A series as long as the horizon counted at a finer grain, such as 36 values for a three-year quarterly model, holds data at that grain: aggregate it by summing flows and taking closing balances. The count decides when labels disagree.
+- A rule applies inside the limits of what it measures: a share of a whole stops at 100% and a count stops at zero. A formula in the source does not lift these limits, so hold a share at 100% when its growth rule would carry it past. A note does not resolve an impossible value.
+- The timeline has only the periods the source defines. A window, block or lookup that reaches past either end uses only the periods inside the timeline, whatever length the source gives it. Do not calculate a value for a date outside it, as a period or as a supporting figure.
+- Apply a rule as the source states it, to everything its wording covers. Do not narrow it to a subset or add a driver the source did not name.
+- Lines the source lists separately are separate amounts. Do not treat one as already inside another unless the source says so.
+- A value the source gives period by period is final for that period, so apply a general inflation or growth rate only to values given once.
+- An event dated on the first day of a period is in place for that whole period. When the source defines its own calendar, such as 12 months of 30 days, measure every time fraction with it, including discounting stubs.
+
 ## How the model works
 
 Running example: monthly listening service with tiers (`Lark`, `Chorus`) and territories (`Southgate`, `Eastmere`).
@@ -201,6 +213,8 @@ When refreshing or reconciling a mapped report, compare every eligible source ke
 
 ## Modeling the business
 
+These defaults apply when you design a company's model. A document that defines the calculation overrides them.
+
 - Full builds deliver connected revenue, costs, staffing, and cash (default 12 months history + 24 months forecast), Base/Upside/Downside scenarios, one shared controls page, research-grounded dimensional depth, keyed records and placeholders (`Software Engineer 2`), a Canvas simulator, and a `present_guide` walkthrough.
 - Partial builds deliver only the requested piece on its own or existing pages. Add extra scenarios, simulators, or walkthroughs only when asked, and offer a broader build in chat.
 - Model hires, cohorts, capex, contracts, and financings as dated records so date shifts move downstream lines automatically, never flat smooth curves:
@@ -208,6 +222,8 @@ When refreshing or reconciling a mapped report, compare every eligible source ke
 ```formula
 if(`Build Date` <> null and startofmonth(`Build Date`) = Date.Month, `Project Capex`, 0)
 ```
+
+- An asset serves only for its useful life. Replace it like for like when that life ends, unless the source says to replace only as needed or retires the capacity.
 
 - Match business mechanics (SaaS: opening, additions, churn, ending × ARPU) and keep bookings, recognized revenue, billings, and cash distinct. Split deals into Bookings (won, close month), Open / Weighted pipeline (open, expected close month, leaf `Amount * Probability`), and Lost (if asked). Disclose ownerless deals and stage mappings.
 - Separate COGS from OpEx (R&D, S&M, G&A) driven by operational units. Key monthly staffing by employment record or cohort. Use `Active Positions` (`1` per active job or the active cohort count, else `0`) for prorated monthly pay:
@@ -231,11 +247,23 @@ if(`Start Date` <> null and startofmonth(`Start Date`) <= Date.Month and (`End D
 
 - Keep full floating-point precision in intermediate formulas and apply `ROUND(...)` only when asked. State `"rounded to N decimals"` only on cells or sheets using `ROUND(...)`, and `"displayed to N decimals, full precision retained in formulas"` elsewhere.
 - Before building, verify output definitions, units, period timing (beginning vs. end of period), day-count or stub conventions, and sign conventions from the request, template labels, or existing formulas.
+- A question that asks how much was paid, used or spent takes a positive amount, whatever sign the model row carries.
+- A question that names a line takes the sign the source gives that line. A cost the source states as a positive amount is answered positive, and a line the source shows negative stays negative.
+
+### Day counts, accruals, and discounting
+
+- For accruals, split the timeline wherever the balance or rate changes. Measure the exposure of each balance from the contractual time elapsed at its start and end. Check a transaction inside a reporting period against an independent calculation of what had accrued by that date, and follow any explicit allocation rule.
+- To measure the time in years between two dates, as when discounting a dated cash flow, use `yearfrac` with the basis of the stated day count. The Act/Act and 30/360 rules below set how interest accrues over a period; they do not replace that measure.
+- For interest accrued over a period under Act/Act, divide the period's days that fall in each calendar year by the length of that year, 365 or 366. `yearfrac` with basis `1` divides a period that ends on 1 January after a leap year by 365, so count the days and the year length directly.
+- Under 30/360, every month counts 30 days. When the accrual is spread over calendar days, each day accrues 1/360, a 31st day accrues nothing, and the last day of February takes the days that remain to 30.
+- In a periodic model, discount the cash flow of period n by n periods, so month n is n/12 of a year. Count days only for a stub that starts or ends inside a period, or when the source names a day count.
+- When the source dates no period ends, the periods run from the valuation basis date, so forecast period n ends n periods after it.
 
 ### Budget and variance checks
 
 - Built-in variance percentages divide the difference by the absolute value of the baseline. Check the subtraction order for scenario comparisons. For example, actual −80 versus plan −100 gives `(-80 - (-100)) / ABS(-100) = 20%` when subtracting plan from actual.
-- On Budget vs. Actuals comparisons, reconcile the union of both sides' keys independently to each source total (100% coverage).
+- On Budget vs. Actuals comparisons, the budget's lines are the frame. Map each actual line the budget covers to a budget line, and rebuild each subtotal on the budget's composition before taking a variance. Where the budget has a residual line such as other costs, actual lines of that kind that it does not itemise belong there.
+- Reconcile each side to its own source total so every account counts once. When the budget stops at a subtotal such as operating profit, compare down to that subtotal and name the actual lines below it that the comparison leaves out.
 
 ### Forecast checks
 
@@ -251,6 +279,10 @@ if(`Start Date` <> null and startofmonth(`Start Date`) <= Date.Month and (`End D
 - For cash cycles, match each balance to the corresponding flow for the same segment and period. Calculate consolidated ratios from totals. For a weighted average of segment cycles, use the requested weights or default to sales shares and label the basis.
 - Trace supplier payments to invoices, terms and cash movements. Ratios expressed in days cannot establish receipt, due or payment dates.
 - Verify cash waterfall and debt sweep priority from source facts. Solve same-period average-balance revolver interest in closed form to prevent `#CIRC!`, and verify cash and revolver invariants every period.
+- A loan the source repays only from surplus cash has no payment due. Add its interest to its own balance, then let the surplus repay balances in the order the source states. Its interest is not a payment for another facility to fund.
+- A revolving credit facility is the balancing line. Calculate its draw last and let it cover any shortfall in the payments above it, up to its limit. Record a payment as missed, deferred or converted only for the part the facility cannot cover.
+- A minimum cash balance is a level the facility restores, at the step where the source ranks it. Payments ranked before that step draw on all cash and the unused facility. Only payments ranked after it, such as distributions, wait until cash is above the minimum.
+- Measure arrears against the schedule. The amount due on a payment date is what returns the balance to its scheduled closing balance: the installment falling due plus everything unpaid before it. Use that amount wherever payments are capped, shared between claims of equal rank, or tested.
 - A loan balance dropping to zero without a matching repayment or documented adjustment is a gap. Do not rely on zero forecast payments until you explain the drop.
 - Reconcile each outstanding loan across `Last close` against lender statements or independent accounting records. Flag unsupported balances. Trace opening principal, draws, capitalized charges, principal repayments and adjustments into the forecast.
 - Separate interest from principal in cash payments and past debits from future payment terms.
@@ -261,7 +293,9 @@ if(`Start Date` <> null and startofmonth(`Start Date`) <= Date.Month and (`End D
 
 - When adding entity reports, check that each eligible posting contributes once across the requested groups. Flag omissions and duplicates. Reconcile each period after eliminations to a consolidated statement or source total derived independently of those reports.
 - If a statement edit omits the last row of a range, stop before the next distinct section. Ask where to stop only if the layout leaves multiple plausible endpoints.
-- Unless source facts or instructions differ, set `Gross Profit = Revenue - COGS` (excluding other operating income), use `Net Income Attributable to Common` and `Common Equity` for per-share metrics, `ROE`, and parent margins, and add back all operating D&A lines for `EBITDA` and `FFO`.
+- Unless source facts or instructions differ, set `Gross Profit = Revenue - COGS` (excluding other operating income), and add back all operating D&A lines for `EBITDA` and `FFO`.
+- Use `Net Income Attributable to Common` for per-share metrics. `ROE` is that income over average `Common Equity`, which is total equity less noncontrolling interests and preferred stock. In net profit margin and return on assets, net income is the amount after noncontrolling interests and before preferred dividends.
+- Quick assets are cash, short-term investments and net accounts receivable.
 
 <!-- Keep table columns compact in the prompt. -->
 <!-- prettier-ignore -->
@@ -274,9 +308,18 @@ if(`Start Date` <> null and startofmonth(`Start Date`) <= Date.Month and (`End D
 
 - Reconcile revised revenue with existing components each period. For credit sales in cash forecasts, reconcile revenue to billings and calculate collections and closing receivables from opening balances, invoices, terms and adjustments. Quantify timing and scope differences before combining independent forecasts.
 - For debt and equity, report only cash receipts and payments as financing flows. Verify actuals against bank or journal entries. Reconcile balance changes to cash flows and noncash movements. For equity, include current-period Net Income once, even when transferred to Retained Earnings. Flag unexplained differences.
+- Every cash flow line carries its cash effect, whatever its name: an increase in an asset is negative, and an increase in a liability or in equity is positive. A question about the change or growth of a balance takes that cash flow line.
+- Unless the source assigns a line, current operating balances are operating, long-term assets are investing, and long-term liabilities, debt and equity are financing. A balance driven by revenue or operating cost is operating.
+- A right-of-use asset and its lease liability arise without cash. Unless the source places it, net the asset's movement into the financing line that holds the lease liability, not into capital expenditure, investing or a line of its own. That line then shows the cash paid on leases.
+- Carry a share class at shares outstanding times its stated price per share, unless the source defines the balance another way.
 
 - Forecast on account lines while keeping parent total sums. Ask before replacing a total if lines are blank.
 - Before reporting forecasts, compare every variable to its last 3 actual months on the same definition (Q1 booked costs, collections, debtor/creditor days, targeted KPIs) and quantify any step change or gap with months and source (user instruction, recorded change, or none found).
+
+### Valuation
+
+- In an iterative WACC, the equity weight is the equity value the same DCF returns at the valuation date. Iterate until the two agree.
+- In a comparables valuation, the company being valued is not one of its own peers. Leave it out of the peer statistics even when its row sits in the same table.
 
 ### Budget versus actuals and delivery
 
