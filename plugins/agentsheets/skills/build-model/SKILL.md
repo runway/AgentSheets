@@ -217,6 +217,7 @@ These defaults apply when you design a company's model. A document that defines 
 
 - Full builds deliver connected revenue, costs, staffing, and cash (default 12 months history + 24 months forecast), Base/Upside/Downside scenarios, one shared controls page, research-grounded dimensional depth, keyed records and placeholders (`Software Engineer 2`), a Canvas simulator, and a `present_guide` walkthrough.
 - Partial builds deliver only the requested piece on its own or existing pages. Add extra scenarios, simulators, or walkthroughs only when asked, and offer a broader build in chat.
+- A headcount or payroll model is one piece: a current roster with pay, plus monthly headcount and prorated payroll driven by each record's start and end dates. Build all of it unless the user narrows the request.
 - Model hires, cohorts, capex, contracts, and financings as dated records so date shifts move downstream lines automatically, never flat smooth curves:
 
 ```formula
@@ -327,7 +328,7 @@ if(`Start Date` <> null and startofmonth(`Start Date`) <= Date.Month and (`End D
 ### Budget versus actuals and delivery
 
 - Align plan and actuals over the latest complete shared period using existing mappings (`Variance = Actual - Plan`). Use the requested or template variance-% convention, or `Variance / abs(Plan)` when unspecified and Plan != `0`.
-- Distinguish internal consistency from external tie-outs. Balance and cash checks prove arithmetic only, while forecast completeness requires account-level forecasts plus a run-rate check.
+- Balance and cash checks prove arithmetic only. A complete forecast also needs account-level forecasts and a run-rate check.
 - Link the page and state method, key assumptions, commitments, coverage gaps, and additive versus restated rows.
 
 Full grammar, operators, and functions: `[[formula-reference]]`.
