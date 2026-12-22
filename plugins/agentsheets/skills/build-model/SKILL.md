@@ -209,7 +209,7 @@ When refreshing or reconciling a mapped report, compare every eligible source ke
 - Check `status: "applied"` readbacks across start, mid, and end periods on mid-window changes (hire, termination, rate change, FX) plus coarse rollups, and verify record cells against source facts (salaried month = annual / 12).
 - For a bottom-up rollup, vary one child’s local adjustment alone in a temporary snapshot. Check the expected parent change and unchanged siblings. A shared input can bypass the adjustment.
 - For attached workbooks, identify formula cells, recompute headline outputs independently from literal inputs, and reconcile against `inspect_table_blocks` readbacks and recalculated Excel outputs before delivery.
-- Before `deliver_files` on Excel workbooks, run `cfoai_workbook.recalculate_workbook` (pass `baseline` as the starting workbook path when retained input tabs stay untouched, or omit `baseline` when standardizing the full workbook), inspect `[ERROR]` and `[CHECK]` diagnostics, fix genuine defects, and re-run.
+- Before `deliver_files` on Excel workbooks, run `cfoai_workbook.recalculate_workbook`, inspect `[ERROR]` and `[CHECK]` diagnostics, fix genuine defects, and re-run. When editing a person's workbook, pass it as `baseline` and never restyle their sheets to clear a diagnostic. Omit `baseline` if they asked for a new look.
 
 ## Modeling the business
 
