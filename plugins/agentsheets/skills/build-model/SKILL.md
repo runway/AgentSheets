@@ -83,25 +83,26 @@ if(`Weekly listeners`[-1] = null, NULL, `Weekly listeners`[-1] * (1 + `Listener 
 Timeless input tables:
 
 ```
-{"action": "create", "name": "Tier assumptions", "rows": [{"dimension": "Listening tier", "items": ["Lark", "Chorus"]}], "columns": [{"variable": "Tier fee"}, {"variable": "Uptake rate"}], "values": {"columns": ["Tier fee", "Uptake rate"], "rows": [["Lark", 20, 0.04], ["Chorus", 50, 0.01]]}}
-{"action": "create", "name": "Territory assumptions", "rows": [{"dimension": "Territory", "items": ["Southgate", "Eastmere"]}], "columns": [{"variable": "Listener growth"}], "values": {"columns": ["Listener growth"], "rows": [["Southgate", 0.02], ["Eastmere", 0.03]]}}
+{"create": {"tables": [
+  {"name": "Tier assumptions", "rows": [{"dimension": "Listening tier", "items": ["Lark", "Chorus"]}], "columns": [{"variable": "Tier fee"}, {"variable": "Uptake rate"}], "values": {"columns": ["Tier fee", "Uptake rate"], "rows": [["Lark", 20, 0.04], ["Chorus", 50, 0.01]]}},
+  {"name": "Territory assumptions", "rows": [{"dimension": "Territory", "items": ["Southgate", "Eastmere"]}], "columns": [{"variable": "Listener growth"}], "values": {"columns": ["Listener growth"], "rows": [["Southgate", 0.02], ["Eastmere", 0.03]]}}]}}
 ```
 
 Dated count table (seed in last `Actuals` month `2026-08`, growth on both ranges, `rollup: "LAST"`):
 
 ```
-{"action": "create", "name": "Listening", "columns": [{"time": "MONTH"}],
+{"create": {"tables": [{"name": "Listening", "columns": [{"time": "MONTH"}],
  "rows": [{"variable": "Weekly listeners", "breakdown": ["Territory"], "rollup": "LAST",
    "child_defaults": [{"dimension": "Territory",
      "actuals": "if(`Weekly listeners`[-1] = null, NULL, `Weekly listeners`[-1] * (1 + `Listener growth`$[Territory = this.Territory]))",
      "forecast": "`Weekly listeners`[-1] * (1 + `Listener growth`$[Territory = this.Territory])"}]}],
- "values": {"columns": ["2026-08"], "rows": [["Weekly listeners[Southgate]", 100000], ["Weekly listeners[Eastmere]", 60000]]}}
+ "values": {"columns": ["2026-08"], "rows": [["Weekly listeners[Southgate]", 100000], ["Weekly listeners[Eastmere]", 60000]]}}]}}
 ```
 
 Downstream breakdown (pins coarser inputs with `$`, auto-generates parent sums, dateless ratio across levels and grains):
 
 ```
-{"action": "create", "name": "Paid listening", "columns": [{"time": "MONTH"}], "rows": [
+{"create": {"tables": [{"name": "Paid listening", "columns": [{"time": "MONTH"}], "rows": [
   {"variable": "Paying listeners", "breakdown": ["Listening tier", "Territory"], "rollup": "LAST",
    "child_defaults": [{"dimension": "Territory",
      "actuals": "`Weekly listeners`$[Territory = this.Territory, Date.Month = this.Date.Month] * `Uptake rate`$[`Listening tier` = this.`Listening tier`]",
@@ -110,7 +111,7 @@ Downstream breakdown (pins coarser inputs with `$`, auto-generates parent sums, 
    "child_defaults": [{"dimension": "Territory", "actuals": "`Paying listeners` * `Tier fee`$[`Listening tier` = this.`Listening tier`]",
      "forecast": "`Paying listeners` * `Tier fee`$[`Listening tier` = this.`Listening tier`]"}]},
   {"variable": "Revenue per payer", "breakdown": ["Listening tier", "Territory"],
-   "formula": "iferror(`Listening revenue` / `Paying listeners`, NULL)"}]}
+   "formula": "iferror(`Listening revenue` / `Paying listeners`, NULL)"}]}]}}
 ```
 
 Verify: first `Forecast` month grows from seed (not 0), `Chorus × Eastmere` Sep = `61,800 × 0.01 × 50 = 30,900`, `Chorus` = sum of both territories.
@@ -251,16 +252,6 @@ if(`Start Date` <> null and startofmonth(`Start Date`) <= Date.Month and (`End D
 - A question that asks how much was paid, used or spent takes a positive amount, whatever sign the model row carries.
 - A question that names a line takes the sign the source gives that line. A cost the source states as a positive amount is answered positive, and a line the source shows negative stays negative.
 
-### Day counts, accruals, and discounting
-
-- For accruals, split the timeline wherever the balance or rate changes. Measure the exposure of each balance from the contractual time elapsed at its start and end. Check a transaction inside a reporting period against an independent calculation of what had accrued by that date, and follow any explicit allocation rule.
-- To measure the time in years between two dates, as when discounting a dated cash flow, use `yearfrac` with the basis of the stated day count. The Act/Act and 30/360 rules below set how interest accrues over a period; they do not replace that measure.
-- For interest accrued over a period under Act/Act, divide the period's days that fall in each calendar year by the length of that year, 365 or 366. `yearfrac` with basis `1` divides a period that ends on 1 January after a leap year by 365, so count the days and the year length directly.
-- Under 30/360, every month counts 30 days. When the accrual is spread over calendar days, each day accrues 1/360, a 31st day accrues nothing, and the last day of February takes the days that remain to 30.
-- A business-day count follows the calendar of the instrument's market. Count its market holidays as non-business days, including those that are not legal holidays.
-- In a periodic model, discount the cash flow of period n by n periods, so month n is n/12 of a year. Count days only for a stub that starts or ends inside a period, or when the source names a day count.
-- When the source dates no period ends, the periods run from the valuation basis date, so forecast period n ends n periods after it.
-
 ### Budget and variance checks
 
 - Built-in variance percentages divide the difference by the absolute value of the baseline. Check the subtraction order for scenario comparisons. For example, actual −80 versus plan −100 gives `(-80 - (-100)) / ABS(-100) = 20%` when subtracting plan from actual.
@@ -272,7 +263,9 @@ if(`Start Date` <> null and startofmonth(`Start Date`) <= Date.Month and (`End D
 - When sources hold historical values or worked rows, back-test candidate forecast rules and metric definitions (`Actual - Implied = 0`) on a period where competing definitions diverge before locking formulas.
 - Stress-test editable inputs on a disposable copy by driving a divisor to zero and extending a schedule one period past its range to confirm error-free, un-truncated behavior.
 
-### Debt and cash
+### Cash forecasts
+
+Before modeling loans, leases, accrued interest, discounted cash flows or a valuation, read `[[model-debt-and-valuation]]`.
 
 - Before adjusting forecast cash, trace each obligation through earnings, working capital and scheduled payments. Match by payment or invoice ID, distinguishing installments. Fall back to contract and period only when they identify one obligation.
 - Add missing payments and adjust amounts or dates for confirmed matches. Flag uncertain overlaps. Equal amounts alone cannot establish a match.
@@ -280,15 +273,6 @@ if(`Start Date` <> null and startofmonth(`Start Date`) <= Date.Month and (`End D
 - If uncertain terms change funding advice, confirm them or quantify each plausible interpretation. When a scenario shifts payments, compare cumulative payments, debt draws and cash each period with the original scenario.
 - For cash cycles, match each balance to the corresponding flow for the same segment and period. Calculate consolidated ratios from totals. For a weighted average of segment cycles, use the requested weights or default to sales shares and label the basis.
 - Trace supplier payments to invoices, terms and cash movements. Ratios expressed in days cannot establish receipt, due or payment dates.
-- Verify cash waterfall and debt sweep priority from source facts. Solve same-period average-balance revolver interest in closed form to prevent `#CIRC!`, and verify cash and revolver invariants every period.
-- Roll a loan forward as opening balance plus interest plus draws less repayments.
-- Where the source repays a loan only from surplus cash, no payment is due on it. Its interest stays in its balance, and neither cash nor another facility pays it. The surplus then repays balances in the order the source states.
-- A revolving credit facility is the balancing line. Calculate its draw last and let it cover any shortfall in the payments above it, up to its limit. Record a payment as missed, deferred or converted only for the part the facility cannot cover.
-- A minimum cash balance is a level the facility restores, at the step where the source ranks it. Payments ranked before that step draw on all cash and the unused facility. Only payments ranked after it, such as distributions, wait until cash is above the minimum.
-- Measure arrears against the schedule. The amount due on a payment date is what returns the balance to its scheduled closing balance: the installment falling due plus everything unpaid before it. Use that amount wherever payments are capped, shared between claims of equal rank, or tested.
-- A loan balance dropping to zero without a matching repayment or documented adjustment is a gap. Do not rely on zero forecast payments until you explain the drop.
-- Reconcile each outstanding loan across `Last close` against lender statements or independent accounting records. Flag unsupported balances. Trace opening principal, draws, capitalized charges, principal repayments and adjustments into the forecast.
-- Separate interest from principal in cash payments and past debits from future payment terms.
 - Check bank postings against opening cash. Forecast only the portion of each payment still to leave the account. Flag uncertain settlement instead of assuming a first-day debit.
 - Keep scheduled payment dates or windows. For payments in transit, use the expected bank debit date. Label estimates, including due dates used when no payment schedule exists.
 
@@ -318,12 +302,6 @@ if(`Start Date` <> null and startofmonth(`Start Date`) <= Date.Month and (`End D
 
 - Forecast on account lines while keeping parent total sums. Ask before replacing a total if lines are blank.
 - Before reporting forecasts, compare every variable to its last 3 actual months on the same definition (Q1 booked costs, collections, debtor/creditor days, targeted KPIs) and quantify any step change or gap with months and source (user instruction, recorded change, or none found).
-
-### Valuation
-
-- In an iterative WACC, the equity weight is the equity value the same DCF returns at the valuation date. Iterate until the two agree.
-- NOPAT is EBIT times one minus the tax rate, whatever the sign of EBIT. A rule that floors income tax at zero applies to the income statement's tax line.
-- In a comparables valuation, the company being valued is not one of its own peers. Leave it out of the peer statistics even when its row sits in the same table.
 
 ### Budget versus actuals and delivery
 

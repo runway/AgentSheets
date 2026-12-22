@@ -25,6 +25,8 @@ tool definitions, refresh its tool catalog or start a fresh conversation.
 | `build-visualizations` | Use when drawing a sketch on Ari's scratchpad, or building or reviewing Canvas charts, simulations or interactive apps. |
 | `formula-reference` | Use when checking cfo.ai formula syntax, operators, date grains, functions, arities, or Excel differences (parser-generated). |
 | `import-model` | Use when rebuilding a spreadsheet, export or document as a native cfo.ai model. |
+| `model-debt-and-valuation` | Use when a model has loans, credit facilities, accrued interest, day counts, discounted cash flows or a valuation. |
+| `save-canvas-inputs` | Use when a Canvas app saves model inputs, adds records or needs regression tests. |
 
 ## About this repository
 
