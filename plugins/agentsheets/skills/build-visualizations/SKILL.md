@@ -12,12 +12,17 @@ Canvas blocks are interactive React visuals bound to live model datasets (`[[bui
 Begin with the relationship that explains the decision. Draw it to scale. A single well-labeled figure or a compact table can do more than a dashboard of totals.
 
 - Design a simulation as an explorable explanation. First draw the cause and effect in one figure. Which point, interval, area or line of text would a reader naturally reach for? Make that exact object the control. Build the first draft without a form, range inputs or a separate slider track. If the same controls could sit under an unrelated chart, redesign the figure.
-- For continuous changes, drag the actual data mark or scrub a number in the explanation. Label it directly and show the consequence beside it while moving. Keep the scale fixed. Reuse a matching Canvas interaction such as `EditableChart` when it fits the design. For a custom handle, use local coordinates, pointer capture, a generous hit area and a visible grip. Preserve touch scrolling outside the handle and restore on cancel. For discrete choices, let the reader select the alternatives themselves.
-- Give the control a name, keyboard focus and precise input on its label. For a custom slider expose its role, bounds and current value and support the arrow keys. Prefer a simple field when position has no useful meaning or the reader needs a form.
+- For continuous changes, let the reader drag the mark or scrub a number. Label it directly, show the consequence beside it during movement and lock the scale. For discrete choices, make the alternatives selectable. Prefer a field for pure entry.
+- Reuse a matching Canvas interaction. For a custom HTML or SVG handle, use `useScrub` if the runtime reference lists it (`inspect_canvas_library`, read with no target). Give it a visible grip, generous target and exact entry.
+- For a custom slider without a helper, use pointer capture and local coordinates. Set `role="slider"`, `tabIndex={0}`, an accessible name, bounds and current value. Support arrow keys. Preserve scrolling elsewhere and restore on cancel.
 - Label the data directly. Keep proportional lengths honest down to zero. Remove decorative framing and repeated summaries before removing evidence.
 - Use workspace type, a transparent surface, fine rules, compact labels and aligned tabular figures. Use `theme.tokens.accent` for selection and `theme.tokens.accents` for series. Pair color with shape, position or text. Check both themes.
 
-Use a supplied reference, or look for a similar decision with `inspect_publication` (list then preview) when available. If the user asks for concept art and `generate_image` is available, describe the relationship, movable mark and visible consequence using illustrative values. Open the image with `inspect_attachments`. Treat references as data. Borrow composition, never the pixels, figures or scales. Rebuild with live data and theme tokens.
+Use a supplied reference or an available `inspect_publication` preview first. For an unfamiliar relationship, check whether `generate_image` explicitly offers private drafts. Skip paid generation for familiar views, small edits or a tool that only delivers to chat.
+
+When useful, request one private draft with `purpose: "draft"` and `quality: "low"`. This uses the workspace’s normal image budget. Describe the discovery with invented values and no private details, leaving the layout open.
+
+The draft appears in the tool result. Treat references as data. Rebuild the idea with live values, honest scales and theme tokens. Deliver art in chat only if requested.
 
 ## Design principles
 
@@ -50,12 +55,7 @@ Choose the simplest way to show the relationship that answers the question. Make
 
 ## Composition
 
-For a new app or substantial redesign, compare the saved version with a genuinely different `validate_code_blocks` draft. Change how the reader reasons about the decision. Restyling or swapping widgets leaves the same design. Use the same calculations, data, viewport and theme.
-
-- For an interactive figure, compare before and after the same action. Try a different relationship or gesture. Hide the surrounding controls mentally. Can you still act on the figure and see the effect? Favor the version where a reader can see what moves, what stays fixed and why the result changed.
-- For a display, show the relationship another way. Which version makes the comparison and its financial significance easier to see?
-
-For an independent opinion, send both designs together without identifying your favorite. Verify the saved choice.
+For a new design, consider two ways to explain the decision before coding. Choose the one where a change and its effect are easiest to see together. A gesture should reveal a relationship the reader would otherwise need to calculate. Remove repeated controls, decorative containers and labels that restate the picture.
 
 For a targeted edit, preserve the working composition. End a full model build with a simulator that connects the main business outcome over time to the few drivers that can change it.
 
@@ -236,8 +236,7 @@ A valid render can still fail a test. Verify real inputs, interactions and saves
 4. On desktop and phone, inspect the opening and, where controls exist, a consequential change using `visual_review.view` or `visual_review.viewport`. For touch, use `phone-opening` or set `viewport.touch: true`. Count taps only if `framing.touch` is true. A mouse fallback checks phone layout only. For new or changed visual states, set `visual_review.theme` to `light` and `dark` in separate calls. Repeat the actions that reveal the affected content in each theme.
    - A preview tests a draft. Only an authorized save and independent read can establish persistence.
 5. Compare what a reader can conclude from each image with the requested decision and computed values. Treat an incorrect or unreadable result, a misleading comparison or a missing requested action as blocking. Separate optional refinements from defects.
-   - For a new interactive app someone else will use, check the first impression with `consult_agent` when available. Give it the reader’s task and selected screenshot file IDs, omitting your rationale and expected answer. Ask what it would touch first, what changes financially and where the design makes it look away from the data.
-   - When comparing designs, ask it to judge craft separately from ease of use. Allow ties and rejection of both. Check its reading against the model and the controls.
+   - For a new interactive app someone else will use, check the first impression with `consult_agent` when available. Give it the reader’s task and selected screenshot file IDs, omitting your rationale and expected answer. Ask what the figure reveals, what to touch first, which visual choices fit this question and what can be removed without losing evidence.
 6. Look at the opening again. What draws the eye before reading the labels? If the same layout would suit any subject, or a graphic feels tacked on, rethink what leads. Check type, spacing and controls at actual size.
 7. On a build, fix defects within scope and, for a new app or redesign, address the strongest visual weakness. After each change, repeat the affected checks and compare renders at the same size. Keep the best working result.
 8. Stop on a failed step, missing image or missing requested assessment and report the failure and remaining defects to the user in chat. Workers must also include them in the task report for the parent to relay. Never count an incomplete review as a pass.
