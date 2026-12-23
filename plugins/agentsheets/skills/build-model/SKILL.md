@@ -1,6 +1,6 @@
 ---
 name: build-model
-description: Use when building, refreshing, reconciling, editing or debugging tables, formulas, dimensions, mappings, rollups, scenarios, statements, cash or BvA.
+description: Use when building, refreshing, reconciling, editing or debugging a model's tables, formulas, dimensions, rollups or scenarios.
 ---
 
 # Build the model
@@ -10,6 +10,13 @@ One shared model backs each workspace, with tables as views. Variable names, for
 - Pass `new: true` when a report reuses a name for a distinct concept. Plain names reuse a variable without overwriting settings, and `#hex` refs overwrite shared defaults.
 - Read dependents before deleting a variable or dimension. Do not re-confirm deletes the user requested, limit `force` to objects they named, and never delete system `Date`.
 - Calls in the same step run concurrently. Sequence dependent writes across steps, or bundle table layout and formulas in one `edit_table_blocks` (`create`) call.
+
+Read the skill for each part before you build it:
+
+- `[[model-financial-statements]]`: P&L, balance sheet, cash flow, cash forecasts, ratios and budget versus actuals.
+- `[[model-headcount-and-pay]]`: employees, hiring plans, headcount and payroll.
+- `[[model-debt-and-valuation]]`: loans, leases, accrued interest, day counts, discounted cash flows and valuation.
+- `[[map-imported-records]]`: formulas over imported records, and mappings from source accounts to reporting groups.
 
 ## Building from a source document
 
@@ -65,6 +72,7 @@ if(`Weekly listeners`[-1] = null, NULL, `Weekly listeners`[-1] * (1 + `Listener 
   - Dated 1D: `` `Weekly listeners`$[Territory = this.Territory, Date.Month = this.Date.Month] ``
   - Timeless 1D: `` `Tier fee`$[`Listening tier` = this.`Listening tier`] ``
 - Row formulas also run on breakdown lines without their own rule. A coarser `$` read repeats per child, so a `SUM` parent adds one copy per child.
+- Drop outer dimensions deliberately when reading scoped variables (``sum(`R&D Expense`$[Account in any, Date.Month = this.Date.Month])``).
 - Brackets override named address dimensions and inherit the rest (`` `Listening revenue`[Territory = "Eastmere"] ``, ``sum(`Listening revenue`[Territory in any])``). Predicates accept expressions like ``Date.Month = startofmonth(`Last Snapshot Month`$)``.
 - Outside `where`, bare `Dim` equals `this.Dim`. Inside `where`, bare `Dim` is the candidate record and `this.Dim` is the current cell.
 - Filtering another dimension keeps the row's drilled address. Filtering the row's own dimension (`sum(Amount[Account in {"A", "B"}])`) replaces it and repeats the total on every row.
@@ -130,45 +138,6 @@ Precedence from highest to lowest:
 3. Pinned `= "Won"` over set `in {...}`, then `in any` or `where`.
 4. Newest saved rule over older, then source or zero.
 
-## Imported records, sources, and mappings
-
-- Run `inspect_source_data` (`profile`) first for row count, column types, `values_present`, and 5 sample rows. Avoid `SELECT * LIMIT 100` dumps.
-- Imported variables aggregate columns (`sum(<runway:exttables/550e8400-e29b-41d4-a716-446655440000/columns/Amount>)` for additive rows, `last(<column>)` for observations). `preferred_time_property` sets calendar placement and `first`/`last` order.
-- Relative reads aggregate one observation per period. Using `$` over a restated source sums all snapshots unless filtered.
-- Un-ranged single-column source reads return `after_last_close` and stop at `Last close`. Add `default_formulas.forecast: "sum(<column>)"` for post-close rows (other `[]` expressions span all periods).
-- Sum transaction ledgers. For restated syncs, inspect preview first (identical rows across stamps mean repeated current state, differing rows mean history) and filter by snapshot month (`ObservedAt.Month = this.Date.Month` or `date(2025, 11, 1)`).
-- Timeless rosters (`Employment ID` rows, no `Date`) show `last(...)` current state. Monthly staffing (`Date` columns) tracks each employee’s jobs separately on `[`Employment ID` in any]` and sums active positions on `[]`.
-- For changing departments, avoid `$` in `Actuals` or read dated `Department in Force`:
-
-```formula
-sum(`Active Positions`$[`Employment ID` where `Department in Force`$[`Employment ID` = `Employment ID`, Date.Month = this.Date.Month] = this.Department, Date.Month = this.Date.Month])
-```
-
-- Multiply at the deal leaf (`child_defaults` on `Total[Stage][Owner]`) so parents sum weighted deals instead of summed amounts × summed probabilities:
-
-```formula
-if(startofmonth(`Expected close`) = Date.Month, Amount * Probability, 0)
-```
-
-- Nested source dimensions show only present combinations (missing return `empty:None`).
-- For overlapping transaction uploads, merge files per [[connect-data-sources]] into a dedicated connection so formulas reuse one set of imported variables. Preserve source identifiers and manual overrides by full business key, keeping transfer legs distinct. Flag unresolved conflicts.
-- Classify recurring records once from source fields for both totals and breakdowns. Store assignments and exceptions in dimension mappings, including entity and effective period in the key when needed. Reserve literal ID lists for one-time selections.
-- Map source keys to reporting groups (`Account -> Bucket`, multi-source departments -> `Department`) with a `catch_all`. Read imported variables with `sum(Amount[Bucket = "COGS"])` or authored variables via key hop (`sum(Amount$[Account.Bucket = this.Bucket, Date.Month = this.Date.Month])`, chaining as `this.Project.SourceTeam.Team`).
-- Drop outer dimensions deliberately when reading scoped variables (``sum(`R&D Expense`$[Account in any, Date.Month = this.Date.Month])``).
-- Formulas saved by another group on the same source key stay unsplit in a mapped-dimension table. Read omitted groups via `next`.
-- Note the source and unsplit groups below the table in the same turn using `edit_pages` `add_text` (`after_block`) or `update_text` (page or text block ref). Ask once how each splits and hold saved amounts until the user answers.
-
-### Verify mapping coverage
-
-When a new period or batch arrives, compare each group’s members with eligible source records, including groups defined by existing formula filters. Check prior periods and overrides too. A residual group can absorb omissions without changing the total.
-
-When refreshing or reconciling a mapped report, compare every eligible source key with all saved pairs and rules (`inspect_dimension_mappings`). Identify keys reaching the fallback before netting reversals. Equal totals or unchanged exception counts can hide different keys.
-
-- Match source and report detail by stable ID. Reconcile amounts across all requested periods, currencies and business lines. Mark incomplete comparisons unverified.
-- Report unmatched keys and amounts separately from missing or ambiguous identities. Similar names alone cannot confirm a match.
-- If an unresolved discrepancy blocks publication under the user’s instructions, report the decision needed and stop. Do not save even confirmed matches to the affected scenario. Otherwise map only confirmed matches within scope.
-- After a source refresh or mapping edit, rerun every affected check in scope, including previous passes, against current data. Recheck the breakdown and totals before reporting agreement.
-
 ## Tables, pages, and scenarios
 
 - Put variables on rows and `Date` on columns for time series. Put record keys on rows and fields on columns for record tables, and filter large tables.
@@ -181,7 +150,7 @@ When refreshing or reconciling a mapped report, compare every eligible source ke
 | Page type | Placement |
 | --- | --- |
 | Deliverables (forecast, dashboard, tracker, report, schedule, tie-out) | Create or reuse its own page with tables beside visuals. Extend existing report tables for new periods unless asked for a new report. |
-| Supporting checks | Reuse a checks page or create or reuse top-level `Ari's working papers` in `Main`, never a deliverable or report page. Pass `Main` on every call, name each check's source scenario, and keep other blocks. |
+| Supporting checks | Reuse a checks page or create or reuse top-level `Ari's working papers` in `Main`, never a deliverable or report page. For work confined to one scenario, keep checks there too. Pass the chosen scenario on every call, name each check's source scenario, and keep other blocks. |
 | Requested pages | Create the requested separate page as asked. |
 
 <!-- Keep table columns compact in the prompt. -->
@@ -194,7 +163,8 @@ When refreshing or reconciling a mapped report, compare every eligible source ke
 | What-if questions | Temporary scenario unless asked to keep |
 
 - Test different inputs for a target in temporary snapshots. Only if the user requests a change, verify the result against current data and save the final inputs in each requested scenario.
-- Put new pages, tables, baselines, reports, and models in `workspace_default` (`Main`) unless the user names a scenario or edits screen or chat scenario assumptions. Name the target scenario on every write.
+- Default new pages, tables, baselines, reports and models to `workspace_default` (`Main`). Use the named scenario or the screen or chat scenario for edits to its assumptions. Name the target scenario on every write.
+- For a live projection that must stay out of existing scenarios, create a new scenario and build there. For file-only work, skip scenario and page creation.
 - Live scenarios inherit unchanged base work (imports are shared read-only). Fix factual errors in the owning scenario, then name and offer to fix overridden copies.
 - Disclose in opening and closing replies when the target differs from the screen or chat scenario, and note `workspace_default` ripple effects.
 - Update existing inputs to keep formulas intact, and report resulting values and moved closed periods. For forecast-only moves, edit dated `Forecast` cells or Forecast-only inputs so timeless inputs do not shift history.
@@ -204,9 +174,7 @@ When refreshing or reconciling a mapped report, compare every eligible source ke
 ## Checking sources and disclosures
 
 - Inspect workbook tabs and connected sources before asking unanswered business questions.
-- When overriding imported rules, record table, chosen rule, reason, and `runway-file-...` ID on the import summary page so future file updates preserve it.
 - For contradictions, cite saved value, table, variable, segments, period, and corrected value. When a figure measures the same thing as an earlier chat figure (including before restart or rebuild), name the earlier figure and split the difference into data or input versus method changes.
-- QuickBooks IDs (`TRANSACTION_ID`, `ID`) do not appear in QuickBooks UI, so cite type, date, payee, amount, account, memo, and doc number. P&L and Balance Sheet follow `accounting_basis` from `inspect_integrations` (cash omits unpaid bills, and basis changes rewrite history).
 - Check `status: "applied"` readbacks across start, mid, and end periods on mid-window changes (hire, termination, rate change, FX) plus coarse rollups, and verify record cells against source facts (salaried month = annual / 12).
 - For a bottom-up rollup, vary one child’s local adjustment alone in a temporary snapshot. Check the expected parent change and unchanged siblings. A shared input can bypass the adjustment.
 - For attached workbooks, identify formula cells, recompute headline outputs independently from literal inputs, and reconcile against `inspect_table_blocks` readbacks and recalculated Excel outputs before delivery.
@@ -216,9 +184,9 @@ When refreshing or reconciling a mapped report, compare every eligible source ke
 
 These defaults apply when you design a company's model. A document that defines the calculation overrides them.
 
-- Full builds deliver connected revenue, costs, staffing, and cash (default 12 months history + 24 months forecast), Base/Upside/Downside scenarios, one shared controls page, research-grounded dimensional depth, keyed records and placeholders (`Software Engineer 2`), a Canvas simulator, and a `present_guide` walkthrough.
+- Full builds deliver connected revenue, costs, staffing, and cash (default 12 months history + 24 months forecast), Base/Upside/Downside scenarios, one shared controls page, research-grounded dimensional depth, and keyed records and placeholders (`Software Engineer 2`).
+- In a full build, the page behind each main decision has an explorable explanation of how that part of the business works and what would tip it (`[[build-visualizations]]`). The first page has one that connects the whole business. Once those views are finished, a closing `present_guide` walkthrough traces the numbers through every page and its view.
 - Partial builds deliver only the requested piece on its own or existing pages. Add extra scenarios, simulators, or walkthroughs only when asked, and offer a broader build in chat.
-- A headcount or payroll model is one piece: a current roster with pay, plus monthly headcount and prorated payroll driven by each record's start and end dates. Build all of it unless the user narrows the request.
 - Model hires, cohorts, capex, contracts, and financings as dated records so date shifts move downstream lines automatically, never flat smooth curves:
 
 ```formula
@@ -226,24 +194,13 @@ if(`Build Date` <> null and startofmonth(`Build Date`) = Date.Month, `Project Ca
 ```
 
 - An asset serves only for its useful life. Replace it like for like when that life ends, unless the source says to replace only as needed or retires the capacity.
-
-- Match business mechanics (SaaS: opening, additions, churn, ending × ARPU) and keep bookings, recognized revenue, billings, and cash distinct. Split deals into Bookings (won, close month), Open / Weighted pipeline (open, expected close month, leaf `Amount * Probability`), and Lost (if asked). Disclose ownerless deals and stage mappings.
-- Separate COGS from OpEx (R&D, S&M, G&A) driven by operational units. Key monthly staffing by employment record or cohort. Use `Active Positions` (`1` per active job or the active cohort count, else `0`) for prorated monthly pay:
+- Match business mechanics (SaaS: opening, additions, churn, ending × ARPU) and keep bookings, recognized revenue, billings, and cash distinct. Split deals into Bookings (won, close month), Open / Weighted pipeline (open, expected close month, leaf `Amount * Probability`), and Lost (if asked). Disclose ownerless deals and stage mappings. Multiply at the deal leaf (`child_defaults` on `Total[Stage][Owner]`) so parents sum weighted deals instead of summed amounts × summed probabilities:
 
 ```formula
-if(`Start Date` <> null and startofmonth(`Start Date`) <= Date.Month and (`End Date` = null or startofmonth(`End Date`) >= Date.Month), `Active Positions` * (`Annual Pay` / 12) * (datedif(if(`Start Date` > Date.Month, `Start Date`, Date.Month), if(`End Date` <> null and `End Date` < eomonth(Date.Month, 0), `End Date`, eomonth(Date.Month, 0)), "D") + 1) / daysin(Date.Month, "month"), 0)
+if(startofmonth(`Expected close`) = Date.Month, Amount * Probability, 0)
 ```
 
-- For monthly `Headcount`, assign `1` per `Employee ID` with any active job, else `0`, then sum across people.
-- Size a hiring plan against monthly staffing and annual headcount assumptions for the company and relevant departments. Label department counts based on assumed shares as estimates.
-- For a company-wide plan, reconcile opening headcount plus hires minus departures to month-end headcount. Show replacement hires separately from net growth, even when headcount stays flat.
-- Prorate pay for everyone active during the month, including midmonth departures.
-- For specific roles, check which hires the forecast already includes and keep the requested scope.
-- When one employee holds multiple jobs, match each to payroll by employment ID or employer and effective dates. Preserve approved splits and source priority. For ambiguous matches or unexplained reuse, show the records and amounts and leave the affected allocation unchanged until the user confirms it.
-- Before confirming staffing totals, compare each saved table block’s visible employees and roles with eligible jobs for that period. Include second jobs and approved splits within the requested item filters.
-- Gate payroll comparisons at close on independent coverage checks per employer and period. Match expected and posted records both ways at the available detail. Distinguish confirmed zero pay and approved exclusions from missing records.
-- Estimate pay with role-level rates (person-level only from sourced or user facts, disclose estimates). Include taxes and benefits, and keep contractors, unpaid founders (`0`), uncategorized departments, and currencies explicit.
-- Before reporting payroll, flag any planned hire matching a roster or payroll record by name or role + start month. Open the reply with that pair and each monthly pay, state totals after, and keep both until the user decides.
+- Separate COGS from OpEx (R&D, S&M, G&A) driven by operational units.
 
 ### Precision and reporting conventions
 
@@ -252,60 +209,11 @@ if(`Start Date` <> null and startofmonth(`Start Date`) <= Date.Month and (`End D
 - A question that asks how much was paid, used or spent takes a positive amount, whatever sign the model row carries.
 - A question that names a line takes the sign the source gives that line. A cost the source states as a positive amount is answered positive, and a line the source shows negative stays negative.
 
-### Budget and variance checks
-
-- Built-in variance percentages divide the difference by the absolute value of the baseline. Check the subtraction order for scenario comparisons. For example, actual −80 versus plan −100 gives `(-80 - (-100)) / ABS(-100) = 20%` when subtracting plan from actual.
-- On Budget vs. Actuals comparisons, the budget's lines are the frame. Map each actual line the budget covers to a budget line, and rebuild each subtotal on the budget's composition before taking a variance. Where the budget has a residual line such as other costs, actual lines of that kind that it does not itemise belong there.
-- Reconcile each side to its own source total so every account counts once. When the budget stops at a subtotal such as operating profit, compare down to that subtotal and name the actual lines below it that the comparison leaves out.
-
 ### Forecast checks
 
 - When sources hold historical values or worked rows, back-test candidate forecast rules and metric definitions (`Actual - Implied = 0`) on a period where competing definitions diverge before locking formulas.
-- Stress-test editable inputs on a disposable copy by driving a divisor to zero and extending a schedule one period past its range to confirm error-free, un-truncated behavior.
-
-### Cash forecasts
-
-Before modeling loans, leases, accrued interest, discounted cash flows or a valuation, read `[[model-debt-and-valuation]]`.
-
-- Before adjusting forecast cash, trace each obligation through earnings, working capital and scheduled payments. Match by payment or invoice ID, distinguishing installments. Fall back to contract and period only when they identify one obligation.
-- Add missing payments and adjust amounts or dates for confirmed matches. Flag uncertain overlaps. Equal amounts alone cannot establish a match.
-- When payment dates change, reconcile installments to each contract term’s fee, including renewals. Check service coverage separately and recognize expenses on the model’s accounting basis.
-- If uncertain terms change funding advice, confirm them or quantify each plausible interpretation. When a scenario shifts payments, compare cumulative payments, debt draws and cash each period with the original scenario.
-- For cash cycles, match each balance to the corresponding flow for the same segment and period. Calculate consolidated ratios from totals. For a weighted average of segment cycles, use the requested weights or default to sales shares and label the basis.
-- Trace supplier payments to invoices, terms and cash movements. Ratios expressed in days cannot establish receipt, due or payment dates.
-- Check bank postings against opening cash. Forecast only the portion of each payment still to leave the account. Flag uncertain settlement instead of assuming a first-day debit.
-- Keep scheduled payment dates or windows. For payments in transit, use the expected bank debit date. Label estimates, including due dates used when no payment schedule exists.
-
-### Financial statements
-
-- When adding entity reports, check that each eligible posting contributes once across the requested groups. Flag omissions and duplicates. Reconcile each period after eliminations to a consolidated statement or source total derived independently of those reports.
-- If a statement edit omits the last row of a range, stop before the next distinct section. Ask where to stop only if the layout leaves multiple plausible endpoints.
-- Unless source facts or instructions differ, set `Gross Profit = Revenue - COGS` (excluding other operating income), and add back all operating D&A lines for `EBITDA` and `FFO`.
-- Use `Net Income Attributable to Common` for per-share metrics. `ROE` is that income over average `Common Equity`, which is total equity less noncontrolling interests and preferred stock. In net profit margin and return on assets, net income is the amount after noncontrolling interests and before preferred dividends.
-- Quick assets are cash, short-term investments and net accounts receivable.
-
-<!-- Keep table columns compact in the prompt. -->
-<!-- prettier-ignore -->
-| Statement | Rules |
-| --- | --- |
-| Cash | Opening cash plus dated operating, working-capital, capex, debt, and financing flows. Prefer live accounting open balances over lagging CRM for overdue collections, and state the exact cash constraint date (or positive across horizon). |
-| P&L | Map ledger accounts to `Bucket` (keep `Unclassified` visible), compute `Gross Profit` and `Operating Profit` over statement variables, and nest `Account` beneath. |
-| Balance Sheet | Set `rollup: "LAST"` on `Total assets`, `Total liabilities`, and `Total equity` (include provider `Net Income` and `Retained Earnings`, exclude `Section` subtotals). Verify `Assets = Liabilities + Equity` every period and report any residual's amount, period, and accounts. To derive forecast flows from accounts other than cash, compare successive calculated closing balances starting at the last actual close. Exclude noncash changes such as transfers and flag missing forecasts as gaps. |
-| Cash Flow | Reconcile opening cash plus net cash flow to Balance Sheet cash each period. For the direct method, classify bank movements. For the indirect method, adjust Net Income for noncash items and changes in operating working capital excluding cash. Count gross cash capex once. |
-
-- Reconcile revised revenue with existing components each period. For credit sales in cash forecasts, reconcile revenue to billings and calculate collections and closing receivables from opening balances, invoices, terms and adjustments. Quantify timing and scope differences before combining independent forecasts.
-- For debt and equity, report only cash receipts and payments as financing flows. Verify actuals against bank or journal entries. Reconcile balance changes to cash flows and noncash movements. For equity, include current-period Net Income once, even when transferred to Retained Earnings. Flag unexplained differences.
-- Every cash flow line carries its cash effect, whatever its name: an increase in an asset is negative, and an increase in a liability or in equity is positive. A question about the change or growth of a balance takes that cash flow line.
-- Unless the source assigns a line, current operating balances are operating, long-term assets are investing, and long-term liabilities, debt and equity are financing. A balance driven by revenue or operating cost is operating.
-- A right-of-use asset and its lease liability arise without cash. Unless the source places it, net the asset's movement into the financing line that holds the lease liability, not into capital expenditure, investing or a line of its own. That line then shows the cash paid on leases.
-- Carry a share class at shares outstanding times its stated price per share, unless the source defines the balance another way.
-
-- Forecast on account lines while keeping parent total sums. Ask before replacing a total if lines are blank.
 - Before reporting forecasts, compare every variable to its last 3 actual months on the same definition (Q1 booked costs, collections, debtor/creditor days, targeted KPIs) and quantify any step change or gap with months and source (user instruction, recorded change, or none found).
-
-### Budget versus actuals and delivery
-
-- Align plan and actuals over the latest complete shared period using existing mappings (`Variance = Actual - Plan`). Use the requested or template variance-% convention, or `Variance / abs(Plan)` when unspecified and Plan != `0`.
+- Stress-test editable inputs on a disposable copy by driving a divisor to zero and extending a schedule one period past its range to confirm error-free, un-truncated behavior.
 - Balance and cash checks prove arithmetic only. A complete forecast also needs account-level forecasts and a run-rate check.
 - Link the page and state method, key assumptions, commitments, coverage gaps, and additive versus restated rows.
 

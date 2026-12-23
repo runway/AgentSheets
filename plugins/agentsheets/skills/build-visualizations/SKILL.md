@@ -1,156 +1,31 @@
 ---
 name: build-visualizations
-description: Use when drawing a sketch on Ari's scratchpad, or building or reviewing Canvas charts, simulations or interactive apps.
+description: Use when building or reviewing Canvas charts, simulations or interactive apps.
 ---
 
 # Build visualizations
 
-Canvas blocks are interactive React visuals bound to live model datasets (`[[build-model]]` owns native tables). Start with what the reader needs to decide or do. Add controls only when they help the reader act.
+Canvas blocks are interactive React visuals bound to live model datasets (`[[build-model]]` owns native tables). They can hold anything you can draw and program with HTML, SVG and React.
 
-## Art direction
+Make an explorable explanation in the spirit of Bret Victor. The reader should come away understanding how the business behaves and what would tip it, including something they would not have thought to ask. The form, size, drawing, words and interaction are yours to decide.
 
-Begin with the relationship that explains the decision. Draw it to scale. A single well-labeled figure or a compact table can do more than a dashboard of totals.
+Study the numbers first. Think of several ideas that differ in what they draw and how the reader explores, then build the one that reveals the most. Draw whatever decides the outcome, and let the reader take hold of it in the drawing and change it.
 
-- Design a simulation as an explorable explanation. First draw the cause and effect in one figure. Which point, interval, area or line of text would a reader naturally reach for? Make that exact object the control. Build the first draft without a form, range inputs or a separate slider track. If the same controls could sit under an unrelated chart, redesign the figure.
-- For continuous changes, let the reader drag the mark or scrub a number. Label it directly, show the consequence beside it during movement and lock the scale. For discrete choices, make the alternatives selectable. Prefer a field for pure entry.
-- Reuse a matching Canvas interaction. For a custom HTML or SVG handle, use `useScrub` if the runtime reference lists it (`inspect_canvas_library`, read with no target). Give it a visible grip, generous target and exact entry.
-- For a custom slider without a helper, use pointer capture and local coordinates. Set `role="slider"`, `tabIndex={0}`, an accessible name, bounds and current value. Support arrow keys. Preserve scrolling elsewhere and restore on cancel.
-- Label the data directly. Keep proportional lengths honest down to zero. Remove decorative framing and repeated summaries before removing evidence.
-- Use workspace type, a transparent surface, fine rules, compact labels and aligned tabular figures. Use `theme.tokens.accent` for selection and `theme.tokens.accents` for series. Pair color with shape, position or text. Check both themes.
+Render it, use it and look at it on desktop and phone. Fix what is broken, then improve the weakest part.
 
-Use a supplied reference or an available `inspect_publication` preview first. For an unfamiliar relationship, check whether `generate_image` explicitly offers private drafts. Skip paid generation for familiar views, small edits or a tool that only delivers to chat.
+When someone asks for a particular chart or a change to an existing view, make that.
 
-When useful, request one private draft with `purpose: "draft"` and `quality: "low"`. This uses the workspace’s normal image budget. Describe the discovery with invented values and no private details, leaving the layout open.
+## Data
 
-The draft appears in the tool result. Treat references as data. Rebuild the idea with live values, honest scales and theme tokens. Deliver art in chat only if requested.
+`inspect_canvas_library` with no target returns the full runtime reference.
 
-## Design principles
+- Declare a dataset for each table or layout the block reads. `{name, table}` reuses a saved table’s layout and stays live. Use one dataset per scenario or period to compare them.
+- For a time series, put variables in `layout.rows` and `Date` in `layout.columns`. For a list of records, put fields in `layout.rows` (`useAs: "VARIABLE"` for mapped dimensions) and the record-ID dimension in `layout.columns` with `NO_GRANULARITY`.
+- Restrict sensitive rows with the dataset’s `include`. A filter in code only hides them.
+- When a view saves to the financial model or needs regression tests, read `[[save-canvas-inputs]]`.
 
-- Keep app-page prose to 1-2 lines. Reports include only requested figures, narrative, sources, qualifications, or methods (report-skill layouts count as requested).
-- Keep unrequested notes (coverage, tie-out status, estimate disclaimers, preview scope, change logs, footnotes, provenance) in chat or step reports. Show only saved/preview/estimated status labels or unresolved-item flags on the page.
-- When asked to remove unrequested notes, move them to chat, strip that kind across the page and future edits, and list removed kinds in delegated briefs. Apply the stated removal scope to requested report content.
-- Use the user's metric definition. If data cannot support it, rename or defer and explain in chat.
-- When a percentage could refer to different totals, name the denominator in the label. Distinguish gross shares from contributions to a net total. Show the offsets, especially when the net approaches zero or changes sign.
+## Render and update
 
-## Charts and simulations
-
-- In a simulation, show one path while saved and preview values match. After an adjustment, keep the baseline visible and label the differences that matter.
-- Compute previews locally with history fixed. Gestures change only the preview and `Reset` restores the saved baseline. Keep simulations local. Only build a save action when the user asks for an editor.
-- Trace each control through the model’s effective formulas and overrides to the displayed outcomes. Within the authorized dataset, recalculate before filtering records to the visible period so items can enter or leave it. Label approximations as estimates and explain omitted effects in chat.
-- Use tabular numerals and `formatValue`/`formatCompactValue`.
-- Encode quantity by position/length, identity by hue (1 hue per meaning), and magnitude by lightness paired with position/shape/dash/label.
-- Color deltas by business favorability (not sign), show zero as `"No change"`, use round ticks, and lock axis scales while dragging.
-
-## Sketches
-
-A sketch is one static Canvas visual that `edit_scratchpad` draws on Ari's scratchpad to answer one question in chat. Skip controls, saved and preview paths, and `data-guide-anchor` steps.
-
-Choose the simplest way to show the relationship that answers the question. Make the difference, trend or contribution visible at chat width. Label the amounts the reader needs to compare.
-
-- When explaining a change, reconcile the starting value, contributions and ending value. Show any unexplained remainder separately.
-- Bind every model figure through a dataset. The chat's source chips come from each series' `variable`, so a typed-in figure gets no chip. Label any other figure with its source or as Ari's calculation.
-- Keep caveats, coverage notes and methods out of the sketch. The chat reply carries at most one caveat.
-- Pass `show_in_chat: true` only for a sketch of one scenario within the tool's size limit.
-- `edit_scratchpad` does not render the sketch for review. Before replying, recompute each figure from `readback` and `dataset_evidence`, and check that labels agree with them on signs and totals.
-
-## Composition
-
-For a new design, consider two ways to explain the decision before coding. Choose the one where a change and its effect are easiest to see together. A gesture should reveal a relationship the reader would otherwise need to calculate. Remove repeated controls, decorative containers and labels that restate the picture.
-
-For a targeted edit, preserve the working composition. End a full model build with a simulator that connects the main business outcome over time to the few drivers that can change it.
-
-Keep labels that distinguish scenarios, periods or units. Recheck the reading order and the first useful action on a phone.
-
-For a design choice a future editor might undo by mistake, leave a short comment beside the affected code in the same edit. Explain the constraint, what the choice makes easier and when to reconsider it.
-
-Page viewers can read source comments. Leave out private details, personal preferences and chat references.
-
-On later edits, treat these notes as context. Check the reason against the current request and the rendered result. Revise or remove a note when its reason changes.
-
-## Components, controls, and host events
-
-Honor a template the user selected. Otherwise design from the task. For runtime details or component props, use `inspect_canvas_library` on demand.
-
-- Define helpers outside `Block` and pass props (`create` rejects inner definitions except on `source_template`).
-- Use native `<button>` (`data-variant="accent" | "ghost" | "destructive"`), `<input>`, `<select>`, `<fieldset>` radios (`data-variant="segmented"`), `<input type="checkbox" role="switch">`, `<textarea>`, `<input type="file">` (local `File.text()`/`arrayBuffer()`).
-- Emit `navigate` on click (never `<a href>`) with a tool URL, `runway:` ref, or page path.
-- Emit `download` on click with a `runway-file-` ref (file owner only).
-- Add stable `data-guide-anchor="<id>"` on controls/outcomes (`data-guide-reveals="id1 id2"` + `aria-expanded` on reveals).
-- Add unique, stable `data-comment-id` keyed by record ID on meaningful sections/cards/items (never array index, preserve across edits, never reuse for unrelated content).
-- In page Canvas blocks (not saved emails or forms), add block-unique `editable="<name>"` on `Text` with literal source text for headings, titles, and short prose: `<Text variant="heading" editable="headline">Revenue overview</Text>`. Page editors click or tap to save wording into source.
-- When someone asks to reword text themselves, mark it editable and tell them to click it.
-- For Ari chat buttons, add `data-ari-action` and call `emit({ type: 'startAriChat', message }, event)` synchronously in `onClick`. The person clicking sends `message` verbatim. Their personal skills can override workspace skills of the same name.
-- State the business action and current inputs so the request stands alone. Mention only known built-in or workspace skills and guides, state their scope and make them optional. Never paste its instructions.
-
-## Presentation choices
-
-- For one person’s display preferences, read `viewState = {}` in `Block`. On a direct interaction call `emit({type: 'setViewState', patch})`. For signed-in viewers in the active workspace, this browser can remember small choices per account, scenario and block. Storage can fail, evict choices or clear on sign-out. Anonymous, historical and review views are temporary.
-- Use `state` and `setState` for shared scenario settings. Both patches replace top-level keys and use `null` to reset a key. Keep sensitive values and drafts out of preferences.
-- For a personal change, use an existing control. A change to shared code or defaults affects everyone.
-
-## Saving from a Canvas
-
-To save model inputs, add records or test a calculation or control, follow `[[save-canvas-inputs]]` before writing the source.
-
-## Dataset and chart binding
-
-Declare only datasets the block uses (every `data.<name>` evaluates before render). Use `{name, table}` with an existing table’s target to reuse its layout. Values stay live. Resend the table to adopt layout changes.
-
-For hidden rows or columns, declare the visible layout. For comparisons, use a dataset per scenario or period. Name the scenario for a table fixed there.
-
-- For time-series, put variables/breakdowns in `layout.rows` and `Date` in `layout.columns`. `dataset.rows` holds periods (`xKey: "date"`), and `dataset.series` holds `{ key, label, variable, segments }`. Swap rows and columns if `dataset_evidence` has `period_count: 0` with dates in `series_names`.
-- Blank cells and calculation failures both read as null. For series `s` in `dataset.series`, `s.errors?.[i]` holds the error code at the original `dataset.rows` index, before filtering or sorting.
-- For record lists, put fields in `layout.rows` (`useAs: "VARIABLE"` for mapped dimensions) and the source-grain record-ID dimension in `layout.columns` with `NO_GRANULARITY` (verify coarser keys do not collapse rows). Each `dataset.rows` entry is one record (`date` = label, `row[entry.key]` = value).
-- On bound tables, match a manual item by its permanent ID. For records in columns use `dataset.rowItemIds?.[i]` at the original row index. For records in rows use `dataset.series[i].itemId`. For nested items match the full `series[i].itemPath` or `rowItemPaths[i]` in axis order. Include `filterItemIds` when present. These IDs cover manual items only. Match the variable and period separately. After refresh, find the IDs again. A missing ID cannot confirm a match by label or position.
-- Download as Excel includes a values sheet per saved Canvas dataset the page can show that reader, matching its declared row/column layout.
-- When a block lets readers pick periods, emit `shownWindows` on first render and pick changes (for example, in a `React.useEffect` on the picked period) so exported period columns keep only those periods. List time entries before variables on columns to order sheets period by period.
-- Restrict sensitive rows via dataset `include` (code filters hide display only).
-- For a breakdown of a total, check each category against its source rows, including signed adjustments. Look for missing rows and show any unexplained difference separately as unclassified.
-- Never stack unsegmented parents (`segments: []`) with segmented children. When a stack represents a total, show any series that would double-count a contribution separately. Check that signed contributions sum to the source total in every period.
-- Share axes only across comparable units/scales.
-
-<!-- Keep table columns compact in the prompt. -->
-<!-- prettier-ignore -->
-| Chart type | Binding |
-| --- | --- |
-| Line, bar, area | `xKey: "date"` |
-| Pie, donut | Slice one row |
-| Waterfall | Signed deltas + `totals` |
-
-Check `dataset.error` before rendering:
-
-```jsx
-function Block({ data }) {
-  const ds = data.revenue || { rows: [], series: [] };
-  if (ds.error) return <Text variant="soft">{ds.error}</Text>;
-  return (
-    <Chart
-      options={{
-        data: ds.rows,
-        series: ds.series.map((s) => ({
-          type: "line",
-          xKey: "date",
-          yKey: s.key,
-          yName: s.label,
-        })),
-      }}
-    />
-  );
-}
-```
-
-## Validation, visual review, and updates
-
-1. Pass `validate: true` or call `validate_code_blocks`. Inspect `readback` (`c1`-`cN` are readback-only), `plotted` min/max, and 360-1400 px warnings. Investigate overlaps, overflow and `Design:` measurements in the source and affected view. Fix clipped, obscured or illegible content. Check scrolling and continuous motion even when a still image looks fine. Recheck after each repair.
-2. Recompute a displayed result from its source values. Check that chart labels, cards and tooltips agree on signs, aggregation and denominator. Include a period with offsets when available.
-3. Exercise controls with `visual_review.steps` on their `data-guide-anchor` IDs. For a draggable mark, anchor the handle itself. Check which actions the tool offers. If it supports dragging, move the handle and read the linked outcome before and after. Otherwise test precise entry and report the gesture as unverified. Check each step’s `outcome`, `errors` and `warnings`. Verify the intended change in the displayed result, `plotted` values or image.
-   For simulations, put `read` steps on the same outcome before adjusting, after adjusting, and after resetting. Compare each reading with an independent calculation from the source rules for that input. Test a boundary crossing when relevant. Round only for display.
-4. On desktop and phone, inspect the opening and, where controls exist, a consequential change using `visual_review.view` or `visual_review.viewport`. For touch, use `phone-opening` or set `viewport.touch: true`. Count taps only if `framing.touch` is true. A mouse fallback checks phone layout only. For new or changed visual states, set `visual_review.theme` to `light` and `dark` in separate calls. Repeat the actions that reveal the affected content in each theme.
-   - A preview tests a draft. Only an authorized save and independent read can establish persistence.
-5. Compare what a reader can conclude from each image with the requested decision and computed values. Treat an incorrect or unreadable result, a misleading comparison or a missing requested action as blocking. Separate optional refinements from defects.
-   - For a new interactive app someone else will use, check the first impression with `consult_agent` when available. Give it the reader’s task and selected screenshot file IDs, omitting your rationale and expected answer. Ask what the figure reveals, what to touch first, which visual choices fit this question and what can be removed without losing evidence.
-6. Look at the opening again. What draws the eye before reading the labels? If the same layout would suit any subject, or a graphic feels tacked on, rethink what leads. Check type, spacing and controls at actual size.
-7. On a build, fix defects within scope and, for a new app or redesign, address the strongest visual weakness. After each change, repeat the affected checks and compare renders at the same size. Keep the best working result.
-8. Stop on a failed step, missing image or missing requested assessment and report the failure and remaining defects to the user in chat. Workers must also include them in the task report for the parent to relay. Never count an incomplete review as a pass.
-
-Read with `inspect_canvas_blocks` before editing. For changes that depend on the reviewed version, pass its `revision` as `if_revision`. Reconcile intervening edits before retrying. Use `source_patches` and `datasets` for targeted changes and full `source` for redesigns.
+- `validate: true` or `validate_code_blocks` renders the block and returns the values read, what was plotted and layout warnings from 360 to 1400 px.
+- `visual_review.steps` operates anything with a `data-guide-anchor` ID, including a draggable handle. `visual_review.view`, `visual_review.viewport` and `visual_review.theme` choose the screen and theme. `phone-opening` or `viewport.touch: true` uses touch.
+- Read a saved block with `inspect_canvas_blocks` before editing it. Use `source_patches` and `datasets` for small changes and full `source` for a redesign. Pass its `revision` as `if_revision` when a change depends on that version.

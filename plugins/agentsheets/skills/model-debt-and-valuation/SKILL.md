@@ -5,7 +5,7 @@ description: Use when a model has loans, credit facilities, accrued interest, da
 
 # Model debt and valuation
 
-`[[build-model]]` covers formulas, tables, cash forecasts and financial statements.
+`[[build-model]]` covers formulas and tables, and `[[model-financial-statements]]` covers cash forecasts and statements.
 
 ## Loans and credit facilities
 
