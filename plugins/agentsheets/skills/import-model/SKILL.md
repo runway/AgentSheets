@@ -66,7 +66,7 @@ sum(`Cost`$[`Cost line` in {"A", "B"}, Date.Month in [-8]:[3]])
 | Cell dimension | `Workbook cell (Wholesale plan)` | Sheet-and-address item per checked cell (`P&L!N24`) |
 | Workbook value | `Workbook value (Wholesale plan)` | Typed, retyped on update |
 | cfo.ai value | `cfo.ai value (Wholesale plan)` | Formula reading rebuilt variable |
-| Difference | `Tie-out difference (Wholesale plan)` | cfo.ai value minus workbook value |
+| Difference | `Tie-out difference (Wholesale plan)` | cfo.ai value minus workbook value, saved once as the default for all rows |
 
 ### Resume or run in background
 
