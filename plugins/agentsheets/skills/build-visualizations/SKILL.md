@@ -11,7 +11,7 @@ Make an explorable explanation in the spirit of Bret Victor. The reader should c
 
 Study the numbers first. Think of several ideas that differ in what they draw and how the reader explores, then build the one that reveals the most. Draw whatever decides the outcome, and let the reader take hold of it in the drawing and change it.
 
-Render it, use it and look at it on desktop and phone. Fix what is broken, then improve the weakest part.
+Render it, use it and look at it on desktop. Fix what is broken, then improve the weakest part.
 
 When someone asks for a particular chart or a change to an existing view, make that.
 
@@ -26,6 +26,6 @@ When someone asks for a particular chart or a change to an existing view, make t
 
 ## Render and update
 
-- `validate: true` or `validate_code_blocks` renders the block and returns the values read, what was plotted and layout warnings from 360 to 1400 px.
-- `visual_review.steps` operates anything with a `data-guide-anchor` ID, including a draggable handle. `visual_review.view`, `visual_review.viewport` and `visual_review.theme` choose the screen and theme. `phone-opening` or `viewport.touch: true` uses touch.
+- `validate: true` or `validate_code_blocks` renders the block and returns the values read, what was plotted and layout warnings from 600 to 1400 px.
+- `visual_review.steps` operates anything with a `data-guide-anchor` ID, including a draggable handle. `visual_review.view`, `visual_review.viewport` and `visual_review.theme` choose the screen and theme.
 - Read a saved block with `inspect_canvas_blocks` before editing it. Use `source_patches` and `datasets` for small changes and full `source` for a redesign. Pass its `revision` as `if_revision` when a change depends on that version.

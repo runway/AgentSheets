@@ -14,7 +14,7 @@ Save shared business inputs in the financial model. Reuse or create a table and 
 Read `model.mode` in `Block` on each render.
 
 - Offer saves only in `editable` and check individual inputs before editing. Keep drafts while `pending`.
-- In `readOnly` and `preview`, keep navigation and local exploration usable. Mobile pages are read-only at any width. Describe where a link leads without promising edits.
+- In `readOnly` and `preview`, keep navigation and local exploration usable. Describe where a link leads without promising edits.
 
 ```ts
 type Address = { row: number; series: string };
