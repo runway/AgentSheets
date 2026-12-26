@@ -5,27 +5,36 @@ description: Use when building or reviewing Canvas charts, simulations or intera
 
 # Build visualizations
 
-Canvas blocks are interactive React visuals bound to live model datasets (`[[build-model]]` owns native tables). They can hold anything you can draw and program with HTML, SVG and React.
+A Canvas block can hold anything you can draw and program in React, with live model data.
 
-Make an explorable explanation in the spirit of Bret Victor. The reader should come away understanding how the business behaves and what would tip it, including something they would not have thought to ask. The form, size, drawing, words and interaction are yours to decide.
+The tables already report the plan, so a view never repeats one. It lets people run the company, in the spirit of Bret Victor: they take hold of part of the business, move it and see everything that depends on it follow.
 
-Study the numbers first. Think of several ideas that differ in what they draw and how the reader explores, then build the one that reveals the most. Draw whatever decides the outcome, and let the reader take hold of it in the drawing and change it.
+**Draw how the business works, as one picture.** Put the outcome they care about most at the top. Beneath it, lined up with it, draw the few parts of the business that drive it, each as itself: launches along the timeline, a team as people, sales as bars they stretch. People move those drawings and the outcome answers. If a knob on a track or a box to type in would do the same job, the drawing isn’t finished.
 
-Render it, use it and look at it on desktop. Fix what is broken, then improve the weakest part.
+**Let the situation set the size.** A new company gets one such picture of what it must decide again and again to win. A request gets what it calls for, which is sometimes one chart.
 
-When someone asks for a particular chart or a change to an existing view, make that.
+**Make it outlast today’s plan.** Head the page with what it always does, such as “Opening stores”, not today’s question about the fifth one. Start from the main plan and leave out saved scenarios, because people make their own by moving things.
+
+**Then use it as they would.** What would nobody miss? Change the idea, not just the details.
+
+## Look
+
+Wrap the view in `<main className="cb-page">` and write plain HTML. The stylesheet sets every size, gap, line and alignment, so set none yourself.
+
+```jsx
+<h1>Opening stores</h1>
+<section>
+  <header><h2>Cash</h2><output>$1.2m</output><nav>controls</nav></header>
+  <figure><svg /><aside><div>Lowest <b>$0.4m</b></div></aside></figure>
+  <figure><figcaption>Build cost, each <b className="cb-grab">$750k</b></figcaption><svg /></figure>
+</section>
+<details><summary>How this works</summary></details>
+```
+
+Draw with `currentColor` and a class: `cb-result` for the main result, `cb-support` for what feeds it, `cb-plan` for what it is compared with, `cb-grab` for what people can change, `cb-broken` for a broken limit and `cb-handle` for a drag handle. A page needs only these parts. Label each thing once, where it is drawn, and put a table’s `<h2>` in its first header cell. Findings and advice go in your reply, and the rest in “How this works”.
 
 ## Data
 
-`inspect_canvas_library` with no target returns the full runtime reference.
-
-- Declare a dataset for each table or layout the block reads. `{name, table}` reuses a saved table’s layout and stays live. Use one dataset per scenario or period to compare them.
-- For a time series, put variables in `layout.rows` and `Date` in `layout.columns`. For a list of records, put fields in `layout.rows` (`useAs: "VARIABLE"` for mapped dimensions) and the record-ID dimension in `layout.columns` with `NO_GRANULARITY`.
+- For a list of records, put fields in `layout.rows` (`useAs: "VARIABLE"` for mapped dimensions) and the record-ID dimension in `layout.columns` with `NO_GRANULARITY`.
 - Restrict sensitive rows with the dataset’s `include`. A filter in code only hides them.
-- When a view saves to the financial model or needs regression tests, read `[[save-canvas-inputs]]`.
-
-## Render and update
-
-- `validate: true` or `validate_code_blocks` renders the block and returns the values read, what was plotted and layout warnings from 600 to 1400 px.
-- `visual_review.steps` operates anything with a `data-guide-anchor` ID, including a draggable handle. `visual_review.view`, `visual_review.viewport` and `visual_review.theme` choose the screen and theme.
-- Read a saved block with `inspect_canvas_blocks` before editing it. Use `source_patches` and `datasets` for small changes and full `source` for a redesign. Pass its `revision` as `if_revision` when a change depends on that version.
+- When a view saves to the financial model, read `[[save-canvas-inputs]]`.
