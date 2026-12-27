@@ -185,7 +185,7 @@ Precedence from highest to lowest:
 These defaults apply when you design a company's model. A document that defines the calculation overrides them.
 
 - Full builds deliver connected revenue, costs, staffing, and cash (default 12 months history + 24 months forecast), Base/Upside/Downside scenarios, one shared controls page, research-grounded dimensional depth, and keyed records and placeholders (`Software Engineer 2`).
-- In a full build, the first page draws how the company makes its money in Canvas, as one interactive picture people can run it from (`[[build-visualizations]]`). Once it is finished, a closing `present_guide` walkthrough traces the numbers through every page.
+- In a full build, the first page is about the whole company, even when one choice prompted the request. It draws how the company makes its money in Canvas, as one interactive picture people can run it from (`[[build-visualizations]]`). The choice gets a page of its own. Once it is finished, a closing `present_guide` walkthrough traces the numbers through every page.
 - Partial builds deliver only the requested piece on its own or existing pages. Add extra scenarios, simulators, or walkthroughs only when asked, and offer a broader build in chat.
 - Model hires, cohorts, capex, contracts, and financings as dated records so date shifts move downstream lines automatically, never flat smooth curves:
 
