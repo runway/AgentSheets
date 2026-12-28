@@ -15,7 +15,7 @@ The tables already report the plan, so a view never repeats one. It lets people 
 
 **Make it outlast today’s plan.** Head the page with what it always does, such as “Stores and cash”, not “The fifth store”. Start from the main plan, without saved scenarios.
 
-**Then meet it as a stranger.** Can you tell what every mark is and what made each line? Does a pull look as big as what it’s worth? Does across mean one thing all the way down? Could two pictures be one? What would nobody miss? The check measures `faults`, and a finished view has none. Its `editor` names what to take away or redraw. Do that once, without adding words.
+**Then meet it as a stranger.** Can you tell what every mark is and what made each line? Does a pull look as big as what it’s worth? Does across mean one thing all the way down? Could two pictures be one? What would nobody miss? The check measures `faults`, and a finished view has none.
 
 ## Look
 
