@@ -9,13 +9,13 @@ A Canvas block can hold anything you can draw and program in React, with live mo
 
 The tables already report the plan, so a view never repeats one. It lets people run the company, in the spirit of Bret Victor: they take hold of part of the business and see everything that depends on it follow.
 
-**Draw how the business works, as one picture.** Put the outcome they care about most at the top. Lined up beneath it, draw the few things that drive it, each as itself: launches along the timeline, a team as people. If a knob or a text box would do the same job, the drawing isn’t finished. `useWhatIf` moves whatever you draw. The library’s examples show how, not what to draw.
+**Draw how the business works, as one picture.** Draw the few things that drive the outcome they care about most, each as itself: launches along the timeline, a team as people. If a knob or a text box would do the same job, the drawing isn’t finished. `useWhatIf` moves whatever you draw. The library’s examples show how, not what to draw.
 
 **Let the situation set the size.** A new company gets the few tools that decide whether it wins: what brings in most of its money, what limits it and where the cash goes. They share one picture, so moving one moves the rest. A request gets what it calls for, sometimes one chart.
 
 **Make it outlast today’s plan.** Head the page with what it always does, such as “Stores and cash”, not “The fifth store”. Start from the main plan, without saved scenarios.
 
-**Then meet it as a stranger.** Can you tell what every mark is and what made each line? Does a pull look as big as what it’s worth? Does across mean one thing all the way down? Could two pictures be one? What would nobody miss? The check measures `faults`, and a finished view has none.
+**Then meet it as a stranger.** Can you tell what every mark is and what made each line? Does a pull look as big as what it’s worth? Could two pictures be one? What would nobody miss? The check measures `faults`, and a finished view has none.
 
 ## Look
 
