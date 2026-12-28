@@ -129,7 +129,7 @@ Verify: first `Forecast` month grows from seed (not 0), `Chorus × Eastmere` Sep
 - Relative `[...]` claims the named depth and deeper (`[Stage in any]` reaches stage, owner, and deal). Exact `$[...]` claims only that depth.
 - A parent sum fanning into child cells without a finer rule causes `#CIRC!`.
 - `child_defaults` on a pinned row (`Scoping`) saves `[Stage = "Scoping", Owner in any]`. On an open axis (`Total[Stage][Owner]`) it saves `[Stage in any, Owner in any, Deal in any, Date.Month in any]`.
-- Debug via `inspect_table_blocks` (`formulas`, `inherited_from`, `formula_origins`, `include_inputs`, `comparison: "none"`). Unparseable expressions return `#ERROR!`, and unparseable conditions match nothing.
+- Debug via `inspect_table_blocks` (`formulas`, `inherited_from`, `include_inputs`, `comparison: "none"`). Unparseable expressions return `#ERROR!`, and unparseable conditions match nothing.
 
 Precedence from highest to lowest:
 
