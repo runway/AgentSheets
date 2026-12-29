@@ -12,7 +12,7 @@ description: Use when building or checking a P&L, balance sheet, cash flow state
 - When adding entity reports, check that each eligible posting contributes once across the requested groups. Flag omissions and duplicates. Reconcile each period after eliminations to a consolidated statement or source total derived independently of those reports.
 - If a statement edit omits the last row of a range, stop before the next distinct section. Ask where to stop only if the layout leaves multiple plausible endpoints.
 - Unless source facts or instructions differ, set `Gross Profit = Revenue - COGS` (excluding other operating income), and add back all operating D&A lines for `EBITDA` and `FFO`.
-- Use `Net Income Attributable to Common` for per-share metrics. `ROE` is that income over average `Common Equity`, which is total equity less noncontrolling interests and preferred stock. In net profit margin and return on assets, net income is the amount after noncontrolling interests and before preferred dividends.
+- Use `Net Income Attributable to Common` for per-share metrics. `ROE` is that income over average `Common Equity`, which is total equity less noncontrolling interests and preferred stock.
 - Quick assets are cash, short-term investments and net accounts receivable.
 
 <!-- Keep table columns compact in the prompt. -->
@@ -25,11 +25,10 @@ description: Use when building or checking a P&L, balance sheet, cash flow state
 | Cash Flow | Reconcile opening cash plus net cash flow to Balance Sheet cash each period. For the direct method, classify bank movements. For the indirect method, adjust Net Income for noncash items and changes in operating working capital excluding cash. Count gross cash capex once. |
 
 - Reconcile revised revenue with existing components each period. For credit sales in cash forecasts, reconcile revenue to billings and calculate collections and closing receivables from opening balances, invoices, terms and adjustments. Quantify timing and scope differences before combining independent forecasts.
+- For a use-of-proceeds schedule with expected outcomes, use a record table. Put each investment’s linked period amounts and intended result in separate columns on the same row. Reconcile incremental uses to funding sources.
 - For debt and equity, report only cash receipts and payments as financing flows. Verify actuals against bank or journal entries. Reconcile balance changes to cash flows and noncash movements. For equity, include current-period Net Income once, even when transferred to Retained Earnings. Flag unexplained differences.
-- Every cash flow line carries its cash effect, whatever its name: an increase in an asset is negative, and an increase in a liability or in equity is positive. A question about the change or growth of a balance takes that cash flow line.
+- Every cash flow line carries its cash effect, whatever its name: an increase in an asset is negative, and an increase in a liability or in equity is positive.
 - Unless the source assigns a line, current operating balances are operating, long-term assets are investing, and long-term liabilities, debt and equity are financing. A balance driven by revenue or operating cost is operating.
-- A right-of-use asset and its lease liability arise without cash. Unless the source places it, net the asset's movement into the financing line that holds the lease liability, not into capital expenditure, investing or a line of its own. That line then shows the cash paid on leases.
-- Carry a share class at shares outstanding times its stated price per share, unless the source defines the balance another way.
 - Forecast on account lines while keeping parent total sums. Ask before replacing a total if lines are blank.
 
 ## Cash forecasts
@@ -50,5 +49,4 @@ Before modeling loans, leases, accrued interest, discounted cash flows or a valu
 
 - Align plan and actuals over the latest complete shared period using existing mappings (`Variance = Actual - Plan`). Use the requested or template variance-% convention, or `Variance / abs(Plan)` when unspecified and Plan != `0`.
 - Built-in variance percentages divide the difference by the absolute value of the baseline. Check the subtraction order for scenario comparisons. For example, actual −80 versus plan −100 gives `(-80 - (-100)) / ABS(-100) = 20%` when subtracting plan from actual.
-- On Budget vs. Actuals comparisons, the budget's lines are the frame. Map each actual line the budget covers to a budget line, and rebuild each subtotal on the budget's composition before taking a variance. Where the budget has a residual line such as other costs, actual lines of that kind that it does not itemise belong there.
-- Reconcile each side to its own source total so every account counts once. When the budget stops at a subtotal such as operating profit, compare down to that subtotal and name the actual lines below it that the comparison leaves out.
+- Reconcile each side to its own source total so every account counts once.

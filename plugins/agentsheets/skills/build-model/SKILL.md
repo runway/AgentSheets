@@ -21,14 +21,6 @@ Read the skill for each part before you build it:
 ## Building from a source document
 
 - For complex calculations, build a live check beside your other working papers. Derive a control total directly from the original records, independently of the model's formulas and mappings. Show the modeled total, the difference and any exclusions, and read the results before building on them.
-- Where interpretations conflict, calculate both at the first point where they differ. Use the source definitions, units and coverage to decide. State the choice.
-- Count the values in each supplied series before using it. A series as long as the horizon counted at a finer grain, such as 36 values for a three-year quarterly model, holds data at that grain: aggregate it by summing flows and taking closing balances. The count decides when labels disagree.
-- A rule applies inside the limits of what it measures: a share of a whole stops at 100% and a count stops at zero. A formula in the source does not lift these limits, so hold a share at 100% when its growth rule would carry it past. A note does not resolve an impossible value.
-- The timeline has only the periods the source defines. A window, block or lookup that reaches past either end uses only the periods inside the timeline, whatever length the source gives it. Do not calculate a value for a date outside it, as a period or as a supporting figure.
-- Apply a rule as the source states it, to everything its wording covers. Do not narrow it to a subset or add a driver the source did not name.
-- Lines the source lists separately are separate amounts. Do not treat one as already inside another unless the source says so.
-- A value the source gives period by period is final for that period, so apply a general inflation or growth rate only to values given once.
-- An event dated on the first day of a period is in place for that whole period. When the source defines its own calendar, such as 12 months of 30 days, measure every time fraction with it, including discounting stubs.
 
 ## How the model works
 
@@ -193,7 +185,6 @@ These defaults apply when you design a company's model. A document that defines 
 if(`Build Date` <> null and startofmonth(`Build Date`) = Date.Month, `Project Capex`, 0)
 ```
 
-- An asset serves only for its useful life. Replace it like for like when that life ends, unless the source says to replace only as needed or retires the capacity.
 - Match business mechanics (SaaS: opening, additions, churn, ending × ARPU) and keep bookings, recognized revenue, billings, and cash distinct. Split deals into Bookings (won, close month), Open / Weighted pipeline (open, expected close month, leaf `Amount * Probability`), and Lost (if asked). Disclose ownerless deals and stage mappings. Multiply at the deal leaf (`child_defaults` on `Total[Stage][Owner]`) so parents sum weighted deals instead of summed amounts × summed probabilities:
 
 ```formula
@@ -206,8 +197,6 @@ if(startofmonth(`Expected close`) = Date.Month, Amount * Probability, 0)
 
 - Keep full floating-point precision in intermediate formulas and apply `ROUND(...)` only when asked. State `"rounded to N decimals"` only on cells or sheets using `ROUND(...)`, and `"displayed to N decimals, full precision retained in formulas"` elsewhere.
 - Before building, verify output definitions, units, period timing (beginning vs. end of period), day-count or stub conventions, and sign conventions from the request, template labels, or existing formulas.
-- A question that asks how much was paid, used or spent takes a positive amount, whatever sign the model row carries.
-- A question that names a line takes the sign the source gives that line. A cost the source states as a positive amount is answered positive, and a line the source shows negative stays negative.
 
 ### Forecast checks
 

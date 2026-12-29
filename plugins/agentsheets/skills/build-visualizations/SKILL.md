@@ -13,6 +13,8 @@ The tables already report the plan, so a view never repeats one. It lets people 
 
 **Let the situation set the size.** A new company gets the few tools that decide whether it wins: what brings in most of its money, what limits it and where the cash goes. They share one picture, so moving one moves the rest. A request gets what it calls for, sometimes one chart.
 
+When simplifying an interactive view, show the decision and evidence once. Put secondary controls and their navigation in a closed `<details>`. Keep any layout the person specifies.
+
 **Make it outlast today’s plan.** Head the page with what it always does, such as “Stores and cash”, not “The fifth store”. Start from the main plan, without saved scenarios.
 
 **Then meet it as a stranger.** Can you tell what every mark is and what made each line? Does a pull look as big as what it’s worth? Could two pictures be one? What would nobody miss? The check measures `faults`, and a finished view has none.
