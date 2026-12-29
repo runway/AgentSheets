@@ -22,6 +22,7 @@ description: Use when a model has loans, credit facilities, accrued interest, da
 - To measure the time in years between two dates, as when discounting a dated cash flow, use `yearfrac` with the basis of the stated day count. The Act/Act and 30/360 rules below set how interest accrues over a period; they do not replace that measure.
 - For interest accrued over a period under Act/Act, divide the period's days that fall in each calendar year by the length of that year, 365 or 366. `yearfrac` with basis `1` divides a period that ends on 1 January after a leap year by 365, so count the days and the year length directly.
 - Under 30/360, every month counts 30 days. When the accrual is spread over calendar days, each day accrues 1/360, a 31st day accrues nothing, and the last day of February takes the days that remain to 30.
+- A business-day count follows the calendar of the instrument's market. Count its market holidays as non-business days, including those that are not legal holidays.
 - In a periodic model, discount the cash flow of period n by n periods, so month n is n/12 of a year. Count days only for a stub that starts or ends inside a period, or when the source names a day count.
 
 ## Valuation

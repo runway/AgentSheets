@@ -8,6 +8,7 @@ description: Use when building, refreshing, reconciling, editing or debugging a 
 One shared model backs each workspace, with tables as views. Variable names, formulas, and values belong to the model, and row order, formatting, and breakdowns belong to each table block.
 
 - Pass `new: true` when a report reuses a name for a distinct concept. Plain names reuse a variable without overwriting settings, and `#hex` refs overwrite shared defaults.
+- If someone accepts the layout but rejects an assumption you introduced, keep the table and correct the formulas in place. Trace the assumption to the totals it affects and verify it no longer drives the forecast.
 - Read dependents before deleting a variable or dimension. Do not re-confirm deletes the user requested, limit `force` to objects they named, and never delete system `Date`.
 - Calls in the same step run concurrently. Sequence dependent writes across steps, or bundle table layout and formulas in one `edit_table_blocks` (`create`) call.
 
@@ -197,6 +198,8 @@ if(startofmonth(`Expected close`) = Date.Month, Amount * Probability, 0)
 
 - Keep full floating-point precision in intermediate formulas and apply `ROUND(...)` only when asked. State `"rounded to N decimals"` only on cells or sheets using `ROUND(...)`, and `"displayed to N decimals, full precision retained in formulas"` elsewhere.
 - Before building, verify output definitions, units, period timing (beginning vs. end of period), day-count or stub conventions, and sign conventions from the request, template labels, or existing formulas.
+- A question that asks how much was paid, used or spent takes a positive amount, whatever sign the model row carries.
+- A question that names a line takes the sign the source gives that line. A cost the source states as a positive amount is answered positive, and a line the source shows negative stays negative.
 
 ### Forecast checks
 
