@@ -15,7 +15,9 @@ The tables already report the plan, so a view never repeats one. It lets people 
 
 **Make it outlast today’s plan.** Head the page with what it always does, such as “Stores and cash”, not “The fifth store”. Start from the main plan, without saved scenarios.
 
-**Then meet it as a stranger.** Can you tell what every mark is and what made each line? Does a pull look as big as what it’s worth? Could two pictures be one? What would nobody miss? The check measures `faults`, and a finished view has none.
+**Check the opening view.** Use `visual_review` on save and fix all `faults`. Can a new reader tell what each mark means and how much a change matters?
+
+When revising, replace text in place. Cut sentences that just restate a chart or table. Keep distinct comparisons and explain why the figures matter.
 
 ## Look
 
