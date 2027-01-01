@@ -5,23 +5,30 @@ description: Use when building or reviewing Canvas charts, simulations or intera
 
 # Build visualizations
 
-A Canvas block can hold anything you can draw and program in React, with live model data.
+A Canvas block is a React view on a page. It can draw anything and use live model data.
 
-The tables already report the plan, so a view never repeats one. It lets people run the company, in the spirit of Bret Victor: they take hold of part of the business and see everything that depends on it follow.
+## What to draw
 
-**Draw how the business works, as one picture.** Draw the few things that drive the outcome they care about most, each as itself: launches along the timeline, a team as people. If a knob or a text box would do the same job, the drawing isn’t finished. `useWhatIf` moves whatever you draw. The library’s examples show how, not what to draw.
+- Build something people can run the company with, in the spirit of Bret Victor. They take hold of one part of the business and see everything that depends on it change.
+- Show how the business works in one picture. Draw the things that drive the outcome people care about most.
+- Draw each thing as what it is, such as launches along a timeline or a team as people.
+- Let people drag the drawing itself, using `useWhatIf`. If a knob or a text box would work just as well, the drawing isn't finished.
+- Learn how to build a view from the examples in `inspect_canvas_library`. Don't copy what they draw.
+- For a new company, draw the few things that decide whether it wins: what brings in most of its money, what drives growth, what constrains it, and where the cash goes. Put them in one picture, so that moving one moves the rest.
+- For a specific request, build only what it needs. Sometimes that is one chart.
+- Title the page with what it always shows, such as "Stores and cash", not "The fifth store". The title should still fit when the plan changes.
+- Start from the main plan. Leave out saved scenarios. The tables already show the plan, so don't repeat it in the view.
 
-**Let the situation set the size.** A new company gets the few tools that decide whether it wins: what brings in most of its money, what limits it and where the cash goes. They share one picture, so moving one moves the rest. A request gets what it calls for, sometimes one chart.
+## Checking the view
 
-**Make it outlast today’s plan.** Head the page with what it always does, such as “Stores and cash”, not “The fifth store”. Start from the main plan, without saved scenarios.
+- Save with `visual_review`, then fix everything listed in `faults`.
+- Look at the picture as a new reader would. Can they tell what each mark means, and how much a change matters?
+- When you revise a view, replace the old text instead of adding more. Cut sentences that only repeat a chart or table. Keep comparisons that show different things, and explain why the figures matter.
+- When a background task will build or substantially redesign an interactive app, plan a step for someone else to try the saved app. Then plan a step to improve it and test it again.
 
-**Check the opening view.** Use `visual_review` on save and fix all `faults`. Can a new reader tell what each mark means and how much a change matters?
+## Page layout and colors
 
-When revising, replace text in place. Cut sentences that just restate a chart or table. Keep distinct comparisons and explain why the figures matter.
-
-## Look
-
-Wrap the view in `<main className="cb-page">` and write plain HTML. The stylesheet sets every size, gap and line, so set none yourself.
+Wrap the view in `<main className="cb-page">` and write plain HTML inside it. The stylesheet sets every size, gap and line, so don't set any yourself.
 
 ```jsx
 <h1>Stores and cash</h1>
@@ -32,10 +39,22 @@ Wrap the view in `<main className="cb-page">` and write plain HTML. The styleshe
 <details><summary>How this works</summary></details>
 ```
 
-Draw with `currentColor` and a class: `cb-result` for the main result, `cb-support` for what feeds it, `cb-plan` for its comparison, `cb-grab` for what people can change and `cb-broken` for a broken limit. Label each thing once: a setting beside what moves it, a result where it ends. Put a table’s `<h2>` in its first header cell. Findings and advice go in your reply, and the rest in “How this works”.
+Draw with `currentColor` and one of these classes:
+
+| Class        | Use it for                       |
+| ------------ | -------------------------------- |
+| `cb-result`  | The main result                  |
+| `cb-support` | What feeds the main result       |
+| `cb-plan`    | What the result is compared with |
+| `cb-grab`    | Anything people can change       |
+| `cb-broken`  | A limit that has been broken     |
+
+- Label each thing once. Put a setting's label beside the thing that moves it, and a result's label where its line ends.
+- Put a table's `<h2>` in its first header cell.
+- Put findings and advice in your reply. Put any other explanation under "How this works".
 
 ## Data
 
-- For a list of records, put fields in `layout.rows` (`useAs: "VARIABLE"` for mapped dimensions) and the record-ID dimension in `layout.columns` with `NO_GRANULARITY`.
-- Restrict sensitive rows with the dataset’s `include`. A filter in code only hides them.
-- When a view saves to the financial model, read `[[save-canvas-inputs]]`.
+- For a list of records, put the fields in `layout.rows` and the record-ID dimension in `layout.columns` with `NO_GRANULARITY`. Give mapped dimensions `useAs: "VARIABLE"`.
+- To keep sensitive rows out of a view, use the dataset's `include`. A filter in the code only hides them.
+- Before you build a view that saves to the financial model, read `[[save-canvas-inputs]]`.

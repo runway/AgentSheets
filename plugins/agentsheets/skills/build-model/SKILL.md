@@ -5,12 +5,7 @@ description: Use when building, refreshing, reconciling, editing or debugging a 
 
 # Build the model
 
-One shared model backs each workspace, with tables as views. Variable names, formulas, and values belong to the model, and row order, formatting, and breakdowns belong to each table block.
-
-- Pass `new: true` when a report reuses a name for a distinct concept. Plain names reuse a variable without overwriting settings, and `#hex` refs overwrite shared defaults.
-- If someone accepts the layout but rejects an assumption you introduced, keep the table and correct the formulas in place. Trace the assumption to the totals it affects and verify it no longer drives the forecast.
-- Read dependents before deleting a variable or dimension. Do not re-confirm deletes the user requested, limit `force` to objects they named, and never delete system `Date`.
-- Calls in the same step run concurrently. Sequence dependent writes across steps, or bundle table layout and formulas in one `edit_table_blocks` (`create`) call.
+Each workspace has one shared model, and tables are views of it. A variable's name, formulas and values belong to the model. Row order, formatting and breakdowns belong to each table.
 
 Read the skill for each part before you build it:
 
@@ -19,69 +14,92 @@ Read the skill for each part before you build it:
 - `[[model-debt-and-valuation]]`: loans, leases, accrued interest, day counts, discounted cash flows and valuation.
 - `[[map-imported-records]]`: formulas over imported records, and mappings from source accounts to reporting groups.
 
-## Building from a source document
+## Changing an existing model
 
-- For complex calculations, build a live check beside your other working papers. Derive a control total directly from the original records, independently of the model's formulas and mappings. Show the modeled total, the difference and any exclusions, and read the results before building on them.
+- A plain name reuses the existing variable and keeps its settings. A `#hex` ref overwrites its shared settings. If a report uses the same name for something different, pass `new: true`.
+- Update existing inputs so the formulas stay intact. Report the new values and any closed periods that changed. If only the forecast should change, edit dated `Forecast` cells or Forecast-only inputs, because changing a timeless input also changes history.
+- If someone accepts the layout but rejects an assumption you made, keep the table and fix the formulas in place. Trace the assumption to every total it affects, and check that it no longer drives the forecast.
+- When someone asks for simpler, cleaner or shorter, give them less. Remove or merge redundant controls, variables, dimensions and formula steps, and keep the results the same in every period. Say what you removed. Hiding or moving something isn't removing it.
+- Before you delete a variable or dimension, read what depends on it. If the user asked for the delete, don't ask again. Use `force` only on objects they named.
+- Calls in the same step run at the same time. If one write depends on another, put them in separate steps, or send a table's layout and formulas together in one `edit_table_blocks` (`create`) call.
 
 ## How the model works
 
-Running example: monthly listening service with tiers (`Lark`, `Chorus`) and territories (`Southgate`, `Eastmere`).
+The examples use a monthly listening service with two tiers (`Lark`, `Chorus`) and two territories (`Southgate`, `Eastmere`).
 
-### Cells, formulas, and ranges
+### Cells and periods
 
-- A cell holds one variable at one item per dimension (plus period if dated). Put editable assumptions in input cells and calculated series in formulas, never grids of repeated literals. Single-cell overrides pin one cell, and clearing restores the default formula and rollups.
-- A formula condition sets its `Date` grain (`Month`, `Day`, etc.). `Actuals` and `Forecast` split at `Last close`, so write both when a rule spans the horizon. Put post-close events in `Forecast` and disclosed closed-period estimates in `Actuals` without moving `Last close`.
-- `Last close` never moves automatically. When a later period closes, move it to the latest closed period end at the scenario calendar grain (quarter end if quarterly) without asking unless the user asked to keep it unchanged. Report the move and its undo.
-- Before moving `Last close`, check input coverage in the periods switching ranges and read dependent outputs there and in the forecast. Compare the same outputs after the move and any repairs.
-- Trace warnings and new errors. Before reporting recovery, check the inputs behind totals for missing actuals. Distinguish confirmed zeros from gaps without guessing amounts.
+- A cell holds one variable's value for one item in each dimension, plus a period if it's dated.
+- Put editable assumptions in input cells and calculated series in formulas. Never fill a grid with repeated typed numbers.
+- Typing over one cell changes only that cell. Clearing it brings back the formula and its rollups.
+- A formula's condition sets its `Date` grain, such as `Month` or `Day`.
+- `Actuals` runs up to `Last close`. `Forecast` starts in the next period at the table's grain, which defaults to `calendar.granularity`. If a rule applies to the whole timeline, write it for both.
+- Put events after the close in `Forecast`. If you estimate a closed period, put the estimate in `Actuals`, tell the user, and leave `Last close` where it is.
+- Keep the model small. Use monthly or yearly periods instead of daily when the results match. Write one general formula with `Date` or `this.Dim` instead of a copy for each period. Move repeated calculations into helper variables. Use a saved query (`ingest_csv`) instead of hundreds of cell rules.
 
-### Carry-forward formulas
+### Moving Last close
 
-- For imported variables, keep `[-1]` recurrences on `Forecast` only because an `Actuals` rule replaces source reads across `Actuals`. In the first `Forecast` month, `[-1]` reads the last `Actuals` input, imported value, or `Actuals` rule (`0` if absent).
-- For manually entered balances, seed the opening value in the last `Actuals` month and write the `[-1]` carry-forward rule on both `Actuals` and `Forecast`. Typed values win in their month, and moving `Last close` preserves the rule (`Forecast`-only rules read `0` in newly closed months):
+- `Last close` never moves on its own. When a later period closes, move it to the end of the latest closed period at the scenario's calendar grain, such as quarter end for a quarterly calendar. Don't ask first, unless the user wanted it unchanged. Report the move and how to undo it.
+- Before you move it, check that inputs cover the periods that will switch from forecast to actuals. Read the outputs that depend on them, in those periods and in the forecast. Read the same outputs again after the move and after any repairs, and compare.
+- Trace every warning and new error. Before you say it's fixed, check the inputs behind the totals for missing actuals. Separate confirmed zeros from gaps, and don't guess amounts.
+
+### Formulas that carry forward
+
+`[-1]` reads the previous period.
+
+- **Imported variables:** use `[-1]` only in the `Forecast` rule, because an `Actuals` rule replaces the imported values. In the first `Forecast` month, `[-1]` reads the last `Actuals` value, whether it was typed, imported or calculated. If there isn't one, it reads `0`.
+- **Balances typed by hand:** type the opening value in the last `Actuals` month, and write the `[-1]` rule for both `Actuals` and `Forecast`. The typed value wins in its own month. If the rule covers only `Forecast`, months read `0` once they close:
 
 ```formula
 `Weekly listeners`[-1] * (1 + `Listener growth`$[Territory = this.Territory])
 ```
 
-- In `Actuals`, rules also run before the seed (calendar month 1 reads an empty `[-1]`). Return `NULL` when `[-1]` is null to keep earlier months blank (same for opening cash + `Net Cash Flow`):
+- The `Actuals` rule also runs in the months before the opening value, where `[-1]` is empty. Return `NULL` there so those months stay blank. Do the same for opening cash + `Net Cash Flow`:
 
 ```formula
 if(`Weekly listeners`[-1] = null, NULL, `Weekly listeners`[-1] * (1 + `Listener growth`$[Territory = this.Territory]))
 ```
 
+### Blank values
+
 <!-- Keep table columns compact in the prompt. -->
 <!-- prettier-ignore -->
-| Empty/null case | Value | Pattern |
+| What's blank | What it reads as | What to write |
 | --- | --- | --- |
-| Unset date/text | `null` (`End Date = null` is true) | `a = null` |
-| Unset numeric | `0` | `iferror(x / y, NULL)` |
-| Blank raw column | `null` (`last` = `null`, `count` skips) | `(a = null and b = null) or a = b` |
-| `SUM` over all-blank rows | `0` (`count` counts `0`) | Guard zero denominators with `iferror` |
+| A date or text | `null`, so `End Date = null` is true | `a = null` |
+| A number | `0` | `iferror(x / y, NULL)` when you divide by it |
+| A raw imported column | `null`. `last` returns `null` and `count` skips it | `(a = null and b = null) or a = b` to compare two columns |
+| Every row in a `SUM` | `0`, and `count` counts that `0` | `iferror` when you divide by it |
 
-### Reads, lookups, and breakdowns
+### Reading other variables
 
-- Plain names read at the current cell address. If an input has fewer dimensions (e.g., `Weekly listeners` by `Territory × Month`, no tier), a relative read at `Chorus × Eastmere × March` returns `0`. Pin only the input's address with `$`:
-  - Dated 1D: `` `Weekly listeners`$[Territory = this.Territory, Date.Month = this.Date.Month] ``
-  - Timeless 1D: `` `Tier fee`$[`Listening tier` = this.`Listening tier`] ``
-- Row formulas also run on breakdown lines without their own rule. A coarser `$` read repeats per child, so a `SUM` parent adds one copy per child.
-- Drop outer dimensions deliberately when reading scoped variables (``sum(`R&D Expense`$[Account in any, Date.Month = this.Date.Month])``).
-- Brackets override named address dimensions and inherit the rest (`` `Listening revenue`[Territory = "Eastmere"] ``, ``sum(`Listening revenue`[Territory in any])``). Predicates accept expressions like ``Date.Month = startofmonth(`Last Snapshot Month`$)``.
-- Outside `where`, bare `Dim` equals `this.Dim`. Inside `where`, bare `Dim` is the candidate record and `this.Dim` is the current cell.
-- Filtering another dimension keeps the row's drilled address. Filtering the row's own dimension (`sum(Amount[Account in {"A", "B"}])`) replaces it and repeats the total on every row.
-- Put standing rules in `child_defaults` at the target level so future items inherit them. Leaf `child_defaults` generates `level_default_sync` sums up each parent.
-- `PERCENTAGE` breakdowns never sum children or fall back to `0` on leaves. Parents evaluate on totals when all leaf inputs exist on the parent (`Profit / Revenue`). For typed rates, mixed rules, or `this.Dim`, write a weighted formula or dateless row `formula`.
-- Set `summary: "NONE"` on a child column to run the row formula on its grouped header.
+- A plain name reads the value at the current cell's address. If the input has fewer dimensions than the cell, that read returns `0`. For example, `Weekly listeners` has a territory and month but no tier, so reading it from `Chorus × Eastmere × March` returns `0`. Use `$` and name only the input's own dimensions:
+  - Dated: `` `Weekly listeners`$[Territory = this.Territory, Date.Month = this.Date.Month] ``
+  - Timeless: `` `Tier fee`$[`Listening tier` = this.`Listening tier`] ``
+- Without `$`, brackets change the dimensions you name and keep the cell's others: `` `Listening revenue`[Territory = "Eastmere"] `` or ``sum(`Listening revenue`[Territory in any])``. Conditions can contain expressions, such as ``Date.Month = startofmonth(`Last Snapshot Month`$)``.
+- To leave out some of the cell's dimensions on purpose, use `$` and name only the ones you need: ``sum(`R&D Expense`$[Account in any, Date.Month = this.Date.Month])``.
+- Filtering by another dimension keeps the row's own address. Filtering by the row's own dimension replaces it, so `sum(Amount[Account in {"A", "B"}])` shows the same total on every account row.
+- Inside `where`, a plain `Dim` is the record being tested and `this.Dim` is the current cell. Outside `where`, both mean the current cell.
 
-### Time, rollups, and offsets
+### Breakdowns and totals
 
-- System `Date` drives the calendar so forecast periods exist before data lands. Match fiscal-year labels (`FY26`) to existing month labels.
-- Dated rules run at base grain (usually `Month`) and roll up (`SUM` flows, `LAST` balances, counts, or rates via `rollup` or `set_time_rollup`, `AVERAGE` period means). Write ratios (``iferror(`Listening revenue` / `Paying listeners`, NULL)``) as a dateless row `formula` so every grain evaluates directly.
-- Compare with `dateadd` or `average(Revenue[Date.Month in [-3]:[-1]])`. Prorate `[Subscription in any, Date.Month in any]` by `(datedif(start, end, "D") + 1) / daysin(Date.Month, "month")`.
+- Nesting a dimension under a variable breaks it down, and each parent defaults to the `sum(...)` of its children. A dimension beside record rows shows a mapped field instead.
+- Put standing rules in `child_defaults` at the level they apply to, so items added later follow them. Rules at the lowest level also create a sum for each parent, marked `level_default_sync`.
+- A row's formula also runs on any breakdown line without a rule of its own. If the formula uses `$` to read a less detailed input, every child shows the full amount, and a `SUM` parent adds it once per child.
+- `PERCENTAGE` breakdowns never add up their children, and their lowest lines never fall back to `0`. A parent calculates from its own totals when every input exists at its level, as in `Profit / Revenue`. For typed rates, mixed rules or `this.Dim`, write a weighted formula or a dateless row `formula`.
+- To run the row's formula on a grouped column header, set `summary: "NONE"` on the child column.
 
-## Worked build
+### Dates and rollups
 
-Timeless input tables:
+- The system `Date` sets the calendar, so forecast periods exist before any data arrives. Match fiscal-year labels such as `FY26` to the month labels already there.
+- Dated rules run at the base grain, usually `Month`, then roll up. Use `SUM` for flows, `LAST` for balances, counts or rates, and `AVERAGE` for period averages. Set this with `rollup` on a new variable or `set_time_rollup` on an existing one.
+- Write ratios as a dateless row `formula`, so every month, quarter and year is calculated directly: ``iferror(`Listening revenue` / `Paying listeners`, NULL)``.
+- To compare with earlier periods, use `dateadd` or a trailing average such as `average(Revenue[Date.Month in [-3]:[-1]])`.
+- To prorate, write the rule at `[Subscription in any, Date.Month in any]` and multiply by `(datedif(start, end, "D") + 1) / daysin(Date.Month, "month")`.
+
+## Worked example
+
+Two input tables with no dates:
 
 ```
 {"create": {"tables": [
@@ -89,7 +107,7 @@ Timeless input tables:
   {"name": "Territory assumptions", "rows": [{"dimension": "Territory", "items": ["Southgate", "Eastmere"]}], "columns": [{"variable": "Listener growth"}], "values": {"columns": ["Listener growth"], "rows": [["Southgate", 0.02], ["Eastmere", 0.03]]}}]}}
 ```
 
-Dated count table (seed in last `Actuals` month `2026-08`, growth on both ranges, `rollup: "LAST"`):
+A dated count. The opening value is typed in `2026-08`, the last `Actuals` month. Growth is written for both ranges, and the rollup is `LAST`:
 
 ```
 {"create": {"tables": [{"name": "Listening", "columns": [{"time": "MONTH"}],
@@ -100,7 +118,7 @@ Dated count table (seed in last `Actuals` month `2026-08`, growth on both ranges
  "values": {"columns": ["2026-08"], "rows": [["Weekly listeners[Southgate]", 100000], ["Weekly listeners[Eastmere]", 60000]]}}]}}
 ```
 
-Downstream breakdown (pins coarser inputs with `$`, auto-generates parent sums, dateless ratio across levels and grains):
+Variables that use those inputs. `$` names only each input's own dimensions, and the parents add up on their own. The ratio has no dates, so it works at every level and grain:
 
 ```
 {"create": {"tables": [{"name": "Paid listening", "columns": [{"time": "MONTH"}], "rows": [
@@ -115,98 +133,114 @@ Downstream breakdown (pins coarser inputs with `$`, auto-generates parent sums, 
    "formula": "iferror(`Listening revenue` / `Paying listeners`, NULL)"}]}]}}
 ```
 
-Verify: first `Forecast` month grows from seed (not 0), `Chorus × Eastmere` Sep = `61,800 × 0.01 × 50 = 30,900`, `Chorus` = sum of both territories.
+Check that the first `Forecast` month grows from the opening value and isn't 0. `Chorus × Eastmere` in September should be `61,800 × 0.01 × 50 = 30,900`, and `Chorus` should be the sum of both territories.
 
-## Which formula applies
+## Which formula wins
 
-- Relative `[...]` claims the named depth and deeper (`[Stage in any]` reaches stage, owner, and deal). Exact `$[...]` claims only that depth.
-- A parent sum fanning into child cells without a finer rule causes `#CIRC!`.
-- `child_defaults` on a pinned row (`Scoping`) saves `[Stage = "Scoping", Owner in any]`. On an open axis (`Total[Stage][Owner]`) it saves `[Stage in any, Owner in any, Deal in any, Date.Month in any]`.
-- Debug via `inspect_table_blocks` (`formulas`, `inherited_from`, `include_inputs`, `comparison: "none"`). Unparseable expressions return `#ERROR!`, and unparseable conditions match nothing.
+When several rules cover the same cell, compare them in this order:
 
-Precedence from highest to lowest:
+1. An exact rule, `$[...]`, beats a relative one, `[...]`.
+2. A rule that names more dimensions beats one that names fewer. `[]` names none, so it comes last.
+3. One item (`= "Won"`) beats a set (`in {...}`), a set beats a `where` condition, and `where` beats `in any`.
+4. The newest saved rule beats older ones. With no rule, the cell shows source data or zero.
 
-1. Exact `$[...]` over relative `[...]`.
-2. More dimensions over fewer, then `[]`.
-3. Pinned `= "Won"` over set `in {...}`, then `in any` or `where`.
-4. Newest saved rule over older, then source or zero.
+What each rule covers:
 
-## Tables, pages, and scenarios
+- `[...]` covers the level it names and everything below it, so `[Stage in any]` reaches stage, owner and deal. `$[...]` covers only the exact combination it names, and so does `$[]`.
+- Row, column and nested-dimension defaults are calculated separately for each segment and can read outside the table. More specific formulas and typed values override them.
+- `child_defaults` saves a different condition depending on the row. On a row fixed to `Scoping`, it saves `[Stage = "Scoping", Owner in any]`. On an open breakdown such as `Total[Stage][Owner]`, it saves `[Stage in any, Owner in any, Deal in any, Date.Month in any]`.
 
-- Put variables on rows and `Date` on columns for time series. Put record keys on rows and fields on columns for record tables, and filter large tables.
-- Show requested fields. Otherwise show up to 12 fields, or for wider sources up to 12 identifying or actionable fields (key, date, counterparty, amount, status, owner) with remaining audit fields on a second keyed table.
-- Set `window` explicitly when dates are named and apply `format_updates` at the broadest scope. Set units, scale, and decimal places on the table block so the page and Excel export match while values keep source precision.
-- Distinguish internal tie-outs (`Assets - Liabilities - Equity = 0`, `Cash change - Net Cash Flow = 0`, `Sum of parts - Total = 0`) from external reasonableness checks comparing headline outputs against independent market benchmarks, peer comparables, or explicit domain ranges rather than internal tautologies.
+To debug, use `inspect_table_blocks` with `formulas`, `inherited_from`, `include_inputs` and `comparison: "none"`. A formula that can't be parsed returns `#ERROR!`. A condition that can't be parsed matches nothing.
 
-<!-- Keep table columns compact in the prompt. -->
-<!-- prettier-ignore -->
-| Page type | Placement |
-| --- | --- |
-| Deliverables (forecast, dashboard, tracker, report, schedule, tie-out) | Create or reuse its own page with tables beside visuals. Extend existing report tables for new periods unless asked for a new report. |
-| Supporting checks | Reuse a checks page or create or reuse top-level `Ari's working papers` in `Main`, never a deliverable or report page. For work confined to one scenario, keep checks there too. Pass the chosen scenario on every call, name each check's source scenario, and keep other blocks. |
-| Requested pages | Create the requested separate page as asked. |
+## Tables and pages
+
+- For a time series, put variables on rows and `Date` on columns. For a list of records, put record keys on rows and fields on columns. Filter large tables.
+- Show the fields the user asked for. If they didn't say, show up to 12. For wider sources, choose the ones that identify a record or help someone act on it, such as key, date, counterparty, amount, status and owner. Put the remaining audit fields in a second table with the same key.
+- When the user names dates, set `window` to match. Apply `format_updates` at the broadest scope that fits.
+- Set units, scale and decimal places when you create the table, so the page and the Excel export match. Examples are `20%`, `$27.5B`, `1.2x` and whole numbers. The values keep their source precision.
+- Put rows in business order. Indent components under bold subtotals. Set rows that don't add up, such as margins, in italics or apart.
+- Use colors the same way everywhere: green for favorable, red for unfavorable, light fills for subtotals, blue for editable inputs, and a consistent color for each dimension.
+- Group sidebar pages by subject, with consistent icons and colors.
 
 <!-- Keep table columns compact in the prompt. -->
 <!-- prettier-ignore -->
-| Case | Structure |
+| Page | Where it goes |
 | --- | --- |
-| Coexisting options | Switches or dated inputs in one plan |
-| Mutually exclusive alternatives | Scenarios |
-| Coexisting segments | Dimensions |
-| What-if questions | Temporary scenario unless asked to keep |
+| A deliverable, such as a forecast, dashboard, tracker, report, schedule or tie-out | Its own page, new or existing, with tables beside visuals. Add new periods to the existing report tables unless the user asks for a new report. |
+| Supporting checks | An existing checks page, or a top-level page in `Main` called `Ari's working papers`. Never a deliverable or report page. If the work is in only one scenario, keep its checks there too. Pass that scenario on every call, say which scenario each check reads, and leave other blocks alone. |
+| A separate page the user asked for | Create it as asked. |
 
-- Test different inputs for a target in temporary snapshots. Only if the user requests a change, verify the result against current data and save the final inputs in each requested scenario.
-- Default new pages, tables, baselines, reports and models to `workspace_default` (`Main`). Use the named scenario or the screen or chat scenario for edits to its assumptions. Name the target scenario on every write.
-- For a live projection that must stay out of existing scenarios, create a new scenario and build there. For file-only work, skip scenario and page creation.
-- Live scenarios inherit unchanged base work (imports are shared read-only). Fix factual errors in the owning scenario, then name and offer to fix overridden copies.
-- Disclose in opening and closing replies when the target differs from the screen or chat scenario, and note `workspace_default` ripple effects.
-- Update existing inputs to keep formulas intact, and report resulting values and moved closed periods. For forecast-only moves, edit dated `Forecast` cells or Forecast-only inputs so timeless inputs do not shift history.
-- Delete temporary or check scenarios (`edit_scenarios` `delete`) and restore temporary shared test inputs before ending the turn.
-- Prefer monthly or yearly grain over daily when results match. Use general `Date` or `this.Dim` formulas over per-period copies, extract repeated sub-expressions into helper variables, and use saved queries (`ingest_csv`) over hundreds of cell rules.
+## Scenarios
 
-## Checking sources and disclosures
+<!-- Keep table columns compact in the prompt. -->
+<!-- prettier-ignore -->
+| Situation | What to use |
+| --- | --- |
+| Options that can happen together | Switches or dated inputs in one plan |
+| Alternatives where only one can happen | Scenarios |
+| Segments that exist together | Dimensions |
+| A what-if question | A temporary scenario, unless asked to keep it |
 
-- Inspect workbook tabs and connected sources before asking unanswered business questions.
-- For contradictions, cite saved value, table, variable, segments, period, and corrected value. When a figure measures the same thing as an earlier chat figure (including before restart or rebuild), name the earlier figure and split the difference into data or input versus method changes.
-- Check `status: "applied"` readbacks across start, mid, and end periods on mid-window changes (hire, termination, rate change, FX) plus coarse rollups, and verify record cells against source facts (salaried month = annual / 12).
-- For a bottom-up rollup, vary one child’s local adjustment alone in a temporary snapshot. Check the expected parent change and unchanged siblings. A shared input can bypass the adjustment.
-- For attached workbooks, identify formula cells, recompute headline outputs independently from literal inputs, and reconcile against `inspect_table_blocks` readbacks and recalculated Excel outputs before delivery.
-- Before `deliver_files` on Excel workbooks, run `cfoai_workbook.recalculate_workbook`, inspect `[ERROR]` and `[CHECK]` diagnostics, fix genuine defects, and re-run. When editing a person's workbook, pass it as `baseline` and never restyle their sheets to clear a diagnostic. Omit `baseline` if they asked for a new look.
+- Put new pages, tables, baselines, reports and models in `workspace_default` (`Main`). To edit a scenario's assumptions, use the one the user named, or else the one on screen or in the chat. Name the target scenario on every write.
+- If your target isn't the scenario on screen or in the chat, say so in your opening and closing replies. Say how changes to `workspace_default` affect other scenarios.
+- A live scenario inherits anything it hasn't changed from its base, and imports are shared and read-only. Fix a factual error in the scenario that owns it. Then name the scenarios with their own copy, and offer to fix those too.
+- To find inputs that reach a target, test them in temporary snapshots. Save them only if the user asked for a change. Check the result against current data first, then save the final inputs in each scenario they asked for.
+- Before you end the turn, restore any shared inputs you changed for a test.
 
-## Modeling the business
+## Checking the work
 
-These defaults apply when you design a company's model. A document that defines the calculation overrides them.
+- Look through workbook tabs and connected sources before you ask the user a business question.
+- For complex calculations from a source document, build a live check with your working papers. Calculate a control total straight from the original records, without the model's formulas or mappings. Show the model's total, the difference and anything excluded. Read the results before you build on them.
+- Ask for the cells you want to check in the write's `readback`. Read separately only for rows it leaves out.
+- After a change partway through the timeline, such as a hire, termination, rate change or FX change, look for `status: "applied"`. Check a period at the start, middle and end, plus the quarterly or yearly totals. Check records against the source. For example, a salaried month is the annual amount / 12.
+- For a total built from the bottom up, change one child's own adjustment in a temporary snapshot. Check that the parent changes by the expected amount and the other children don't change. A shared input can bypass the adjustment.
+- A tie-out shows only that the model agrees with itself, as in `Assets - Liabilities - Equity = 0`, `Cash change - Net Cash Flow = 0` or `Sum of parts - Total = 0`. To check that results are reasonable, compare headline outputs with an independent market benchmark, similar companies or a known range.
+- For an attached workbook, find its formula cells and recalculate the headline outputs yourself from the typed inputs. Before delivery, compare them with the `inspect_table_blocks` readbacks and the recalculated Excel file.
+- Before you send an Excel workbook with `deliver_files`, run `cfoai_workbook.recalculate_workbook` and act on what it reports. If you edited someone's workbook, pass the original as `baseline` on every run, unless they asked for a new look. Without it, your copy loses their column widths and row heights.
+- When you report a contradiction, give the saved value, table, variable, segments, period and corrected value.
+- When a figure measures the same thing as one you gave earlier in the chat, name the earlier figure, even if it came before a restart or rebuild. Say how much of the difference comes from new data or inputs, and how much from a change in method.
 
-- Full builds deliver connected revenue, costs, staffing, and cash (default 12 months history + 24 months forecast), Base/Upside/Downside scenarios, one shared controls page, research-grounded dimensional depth, and keyed records and placeholders (`Software Engineer 2`).
-- In a full build, the first page is about the whole company, even when one choice prompted the request, and has an interactive Canvas picture of how it makes its money. The choice gets a page of its own. Once the picture is finished, a closing `present_guide` walkthrough traces the numbers through every page.
-- Partial builds deliver only the requested piece on its own or existing pages. Add extra scenarios, simulators, or walkthroughs only when asked, and offer a broader build in chat.
-- Model hires, cohorts, capex, contracts, and financings as dated records so date shifts move downstream lines automatically, never flat smooth curves:
+## Designing a company's model
+
+Follow these defaults unless a document defines the calculation.
+
+- A full build connects revenue, costs, staffing and cash, with 12 months of history and 24 months of forecast by default. Include Base, Upside and Downside scenarios and one shared controls page. Base the dimensions on research. Give records keys, and use placeholders such as `Software Engineer 2`.
+- In a full build, make the first page about the whole company, even if one choice prompted the request. Give it an interactive Canvas picture of how the company makes its money. Put the choice on its own page. Once the picture is finished, close with a `present_guide` walkthrough that traces the numbers through every page.
+- In a partial build, deliver only what was asked, on its own page or an existing one. Add extra scenarios, simulators or walkthroughs only when asked. Offer a broader build in chat.
+- If no sources are connected, build closed months, rosters and customer tables from what the user gave you or from estimates. Say which are estimates.
+- Separate COGS from OpEx (R&D, S&M, G&A), and drive them from operating units.
+- Follow how the business works. For SaaS, that's opening customers, additions, churn, and ending customers × ARPU. Keep bookings, recognized revenue, billings and cash separate.
+- Model hires, cohorts, capex, contracts and financings as dated records, never as flat or smooth curves. When a date moves, everything that depends on it then moves too:
 
 ```formula
 if(`Build Date` <> null and startofmonth(`Build Date`) = Date.Month, `Project Capex`, 0)
 ```
 
-- Match business mechanics (SaaS: opening, additions, churn, ending × ARPU) and keep bookings, recognized revenue, billings, and cash distinct. Split deals into Bookings (won, close month), Open / Weighted pipeline (open, expected close month, leaf `Amount * Probability`), and Lost (if asked). Disclose ownerless deals and stage mappings. Multiply at the deal leaf (`child_defaults` on `Total[Stage][Owner]`) so parents sum weighted deals instead of summed amounts × summed probabilities:
+### Sales pipeline
+
+- **Bookings:** won deals, in the month they closed.
+- **Open and weighted pipeline:** open deals, in the month they're expected to close. Weighted pipeline is `Amount * Probability` for each deal.
+- **Lost:** only if asked.
+
+Say which deals have no owner and how you mapped the stages. Multiply at the deal level, with `child_defaults` on `Total[Stage][Owner]`, so parents add up weighted deals. Otherwise they multiply summed amounts by summed probabilities:
 
 ```formula
 if(startofmonth(`Expected close`) = Date.Month, Amount * Probability, 0)
 ```
 
-- Separate COGS from OpEx (R&D, S&M, G&A) driven by operational units.
+### Precision, units and signs
 
-### Precision and reporting conventions
-
-- Keep full floating-point precision in intermediate formulas and apply `ROUND(...)` only when asked. State `"rounded to N decimals"` only on cells or sheets using `ROUND(...)`, and `"displayed to N decimals, full precision retained in formulas"` elsewhere.
-- Before building, verify output definitions, units, period timing (beginning vs. end of period), day-count or stub conventions, and sign conventions from the request, template labels, or existing formulas.
-- A question that asks how much was paid, used or spent takes a positive amount, whatever sign the model row carries.
-- A question that names a line takes the sign the source gives that line. A cost the source states as a positive amount is answered positive, and a line the source shows negative stays negative.
+- Before you build, confirm the output definitions, units, period timing (start or end of period), day-count or stub rules, and signs. Use the request, the template's labels or the existing formulas.
+- Keep full precision in formulas, and use `ROUND(...)` only when asked. Say `"rounded to N decimals"` only about cells or sheets that use `ROUND(...)`. Everywhere else, say `"displayed to N decimals, full precision retained in formulas"`.
+- If a question asks how much was paid, used or spent, answer with a positive amount, whatever sign the model uses.
+- If a question names a line, use the sign the source gives that line, positive or negative.
 
 ### Forecast checks
 
-- When sources hold historical values or worked rows, back-test candidate forecast rules and metric definitions (`Actual - Implied = 0`) on a period where competing definitions diverge before locking formulas.
-- Before reporting forecasts, compare every variable to its last 3 actual months on the same definition (Q1 booked costs, collections, debtor/creditor days, targeted KPIs) and quantify any step change or gap with months and source (user instruction, recorded change, or none found).
-- Stress-test editable inputs on a disposable copy by driving a divisor to zero and extending a schedule one period past its range to confirm error-free, un-truncated behavior.
-- Balance and cash checks prove arithmetic only. A complete forecast also needs account-level forecasts and a run-rate check.
-- Link the page and state method, key assumptions, commitments, coverage gaps, and additive versus restated rows.
+- If the source has past values or worked examples, test each possible forecast rule and metric definition against them (`Actual - Implied = 0`). Use a period where the definitions give different answers. Do this before you settle on a formula.
+- Before you report a forecast, compare every variable with its last 3 actual months, using the same definition. Look at items such as Q1 booked costs, collections, debtor and creditor days, and targeted KPIs. For any jump or gap, give the size, the months and the cause: a user instruction, a recorded change, or none found.
+- Test editable inputs on a temporary copy. Set a divisor to zero, and extend a schedule one period past its range. Nothing should show an error or get cut off.
+- Balance and cash checks prove only the arithmetic. A complete forecast also needs a forecast for each account and a run-rate check.
+- When you report, link the page. State the method, key assumptions, commitments and coverage gaps, and say which rows are additive and which are restated.
 
-Full grammar, operators, and functions: `[[formula-reference]]`.
+For the full formula syntax, operators and functions, see `[[formula-reference]]`.

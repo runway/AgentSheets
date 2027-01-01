@@ -5,16 +5,15 @@ description: Use when a Canvas app saves model inputs, adds records or needs reg
 
 # Save inputs from a Canvas
 
-`[[build-visualizations]]` owns the design, data binding and review of the block.
+`[[build-visualizations]]` covers the block's design, data and review.
 
-## Editing model inputs
+## Set up the inputs
 
-Save shared business inputs in the financial model. Reuse or create a table and bind it by `table` in the current scenario. Keep unsaved drafts local.
-
-Read `model.mode` in `Block` on each render.
-
-- Offer saves only in `editable` and check individual inputs before editing. Keep drafts while `pending`.
-- In `readOnly` and `preview`, keep navigation and local exploration usable. Describe where a link leads without promising edits.
+- Save shared business inputs in the financial model. Reuse a table or create one, and bind the block to it by `table` in the current scenario. Keep unsaved drafts in the block.
+- Read `model.mode` in `Block` every time it renders:
+  - `editable`: Offer Save, only in this mode. Check that each input can be edited first.
+  - `pending`: Keep the person's drafts.
+  - `readOnly` and `preview`: Let people still navigate and explore. Say where a link leads, but don't promise that they can edit.
 
 ```ts
 type Address = { row: number; series: string };
@@ -68,33 +67,61 @@ interface Model {
 }
 ```
 
-- Use the original zero-based dataset row and series key. Reads preserve order and can reject a batch with a read-only target. Edit only versioned cells. Keep the starting version with the draft. Show what Save changes.
-- Call `model.read` separately for each dataset. Verify that the returned inputs match the preview. Keep their original addresses and versions.
-- Write to one dataset per commit. For each other input the decision depends on, include `check: true` in the same commit. On checks from another bound dataset in the current scenario, set `dataset` to its name. If any checked input changed, the entire save stops.
-- Checks and edits must name distinct cells. A commit needs at least one edit. Calculated results have no version to check. Treat them as advisory unless you can check all inputs they depend on.
-- To add an item to a manual list, use `model.create` with the exact dimension and field names from the bound table. Use a unique model name for each record and store repeatable display labels in a separate field. Link an item by its receipt’s `itemId`. Creation saves all fields together and refuses an existing name.
-- A versioned input with `itemId` links to a manual item. Display its `value` as the name. Reassign it with the selected `itemId` from the linked list or a creation receipt. This updates the shared mapping wherever the model uses it.
-- On `item_exists`, verify the existing item before choosing a different name. On `invalid_reference`, reselect the linked item. On `layout_changed`, inspect the current table and repair the binding before saving. After `pending` on a write, wait for loading and ask for another click.
-- Call `model.create` or `model.commit` from a native button click before awaiting anything else. Commit up to 50 cells including checks. Null stores a blank. Clear removes an override. Pass a fresh `model.newRequestId()` on the first click. Reuse it only for an identical retry. Preserve all fields, cell order, edits, checks and versions.
-- Catch each rejection by `error.code`. Keep drafts. Fix malformed requests on `invalid`. On `unavailable`, including read-only views and browser previews, show the dataset without editing controls. Retry `pending` reads and recovery after loading. On `conflict`, retain the warning through refresh. Show current values and require a choice before using new versions.
-- When the view becomes editable or after an `uncertain` save, await `model.pendingRequests()` then `model.recover(id)` for each ID. If either call rejects or recovery returns `unresolved`, pause editing. For a known ID or uncertain save, keep the save unconfirmed and offer another check. Otherwise show only the check error or read-only state. Never resend an unconfirmed change under a new ID.
-- A receipt confirms the original save. Read current values again because calculations refresh separately and later edits or Undo may change them.
+## Read and save
+
+- Identify a cell by its original dataset row, counting from zero, and its series key. Edit only cells that have a `version`. Keep the starting version with the draft, and show people what Save will change.
+- Call `model.read` separately for each dataset. Results come back in the order you asked. A read-only cell can make the whole call fail. Check that the values match what's on screen, and keep their addresses and versions.
+- Each commit writes to one dataset. It needs at least one edit and can hold up to 50 cells, including checks. Every check and edit must name a different cell.
+- If the decision depends on other inputs, include each one in the same commit with `check: true`. If any of them has changed, nothing is saved. To check an input from another bound dataset in the current scenario, set `dataset` to its name.
+- A calculated result has no version, so you can't check it. Treat it as a guide only, unless you can check every input behind it.
+- `value: null` saves a blank. `clear` removes an override.
+- Call `model.create` or `model.commit` directly from a native button click, before you await anything else.
+- Pass a new `model.newRequestId()` on the first click. Reuse it only to retry exactly the same request, with the same fields, cell order, edits, checks and versions.
+- A receipt confirms that the save happened. Then read the values again, because calculations refresh separately and a later edit or Undo may have changed them.
+
+## Add and link items
+
+- To add an item to a manual list, use `model.create` with the exact dimension and field names from the bound table. It saves all the fields together, and refuses a name that already exists.
+- Give each record a unique name in the model. If display labels can repeat, keep them in a separate field.
+- Link to the new item with the `itemId` in its receipt.
+- An input that has both a `version` and an `itemId` links to a manual item. Show its `value` as the name. To change the link, save the `itemId` of the item the person picks, from the linked list or a receipt. This changes the shared mapping everywhere the model uses it.
+
+## Handle errors
+
+Catch every rejection by its `error.code`, and keep the person's drafts.
+
+| `error.code`        | What to do                                                                                                                        |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `invalid`           | Fix the request                                                                                                                   |
+| `unavailable`       | This includes read-only views and browser previews. Show the data without editing controls                                        |
+| `pending`           | For a read or recovery, try again after loading. For a write, wait for loading and ask for another click                          |
+| `conflict`          | Keep the warning on screen through a refresh. Show the current values, and make the person choose before you use the new versions |
+| `item_exists`       | Check the existing item before you choose another name                                                                            |
+| `invalid_reference` | Have the person pick the linked item again                                                                                        |
+| `layout_changed`    | Look at the current table and fix the binding before you save                                                                     |
+| `uncertain`         | The save may have gone through. Recover it as below                                                                               |
+
+When the view becomes editable, and after an `uncertain` save, await `model.pendingRequests()`. Then await `model.recover(id)` for each ID.
+
+- If either call fails, or a recovery returns `unresolved`, pause editing.
+- If you know the ID, or the save was uncertain, show the save as unconfirmed and offer to check again. Otherwise show only the check error or the read-only state.
+- Never send an unconfirmed change again under a new ID.
 
 ## Save regression tests
 
-For nontrivial calculations or interactive decisions in a page Canvas, define a single top-level `canvasChecks` function. Keep earlier tests. Use synthetic inputs only, with no customer data, IDs or live state.
+If a page's Canvas has calculations or interactive decisions that aren't trivial, define one top-level `canvasChecks` function. Keep earlier tests. Use only made-up inputs, never customer data, IDs or live state.
 
-- For calculations alone, use `function canvasChecks(check)`. Exercise the same helper as the app, including a boundary.
-- When controls change a financial result, use `async function canvasChecks(check, mount)` instead. Keep calculation checks in this function too. Test the path from the control to the displayed value.
+- To test only calculations, use `function canvasChecks(check)`. Call the same helper the app uses, and include an edge case.
+- If a control changes a financial result, use `async function canvasChecks(check, mount)`. Keep the calculation checks in it too. Test all the way from the control to the value on screen.
 
-Render the actual component with synthetic props using `const {root, act, rerender} = await mount(<Block {...fixture} />)`. Find a control in `root` by its guide anchor and use `await act(() => button.click())`, then check the rendered text.
+To test a control:
 
-When an action depends on model data, test it through a refresh. Use `await rerender(<Block {...updatedFixture} />)` for fresh props on the same open app. Check what looks saved, what remains a draft and what the user can safely do next. A new `mount` starts fresh.
+1. Render the real component with made-up props: `const {root, act, rerender} = await mount(<Block {...fixture} />)`. Each `mount` starts fresh.
+2. Find the control in `root` by its guide anchor and use `await act(() => button.click())`. Then check the text on screen.
+3. If the action depends on model data, test it through a refresh. `await rerender(<Block {...updatedFixture} />)` gives the open app new props. Check what looks saved, what is still a draft and what the person can safely do next.
 
-Call `check(name, actual, expected)` with a descriptive name and an independently computed expectation. Compare finite numbers, strings, booleans or nulls exactly. Use integer minor units for money and an optional fourth argument for absolute numeric tolerance.
+Call `check(name, actual, expected)` with a clear name and an expected value you worked out separately. It compares numbers, strings, booleans and nulls exactly. Compare money in the smallest unit, such as cents. For other numbers, you can pass a tolerance as a fourth argument.
 
-Await each step in order and return nothing.
+Await each step in order, and return nothing.
 
-Browser validation runs the tests in a separate empty frame. Inspect `checks.passed` and `checks.failures` on the saved revision. A missing report proves nothing.
-
-A valid render can still fail a test. Verify real inputs, interactions and saves separately.
+The browser check runs these tests in a separate empty frame. Read `checks.passed` and `checks.failures` on the saved revision. If there's no report, nothing was proved. A block can render correctly and still fail a test. Check real inputs, interactions and saves separately.
